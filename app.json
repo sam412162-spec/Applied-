@@ -25,6 +25,12 @@
     },
     "experiments": {
       "baseUrl": "/Applied-"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "1553a046-634b-45b5-8dc9-9ea66b8d5462"
+      }
+    },
+    "owner": "hlahla"
   }
 }
