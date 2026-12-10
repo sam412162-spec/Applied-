@@ -38,7 +38,7 @@ function defaultProfile(userId: string, fallbackName?: string): Profile {
 }
 
 export default function ProfileScreen() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { savedIds, appliedIds } = useSaved();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -96,6 +96,18 @@ export default function ProfileScreen() {
   const toggleOpenToWork = () => {
     if (!profile) return;
     persist({ open_to_work: !profile.open_to_work });
+  };
+
+  const connectSource = (name: string, alreadyConnected: boolean) => {
+    if (alreadyConnected) return;
+    Alert.alert(`Connect ${name}`, "This integration isn't available yet — we'll let you know when it's ready.");
+  };
+
+  const confirmSignOut = () => {
+    Alert.alert('Sign out', 'Are you sure you want to sign out?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: () => signOut() },
+    ]);
   };
 
   if (loading || !profile) {
@@ -191,7 +203,10 @@ export default function ProfileScreen() {
               <Ionicons name={src.icon as any} size={18} color={src.color} />
             </View>
             <Text style={styles.sourceName}>{src.name}</Text>
-            <TouchableOpacity style={[styles.connectBtn, src.connected && styles.connectedBtn]}>
+            <TouchableOpacity
+              style={[styles.connectBtn, src.connected && styles.connectedBtn]}
+              onPress={() => connectSource(src.name, src.connected)}
+            >
               <Text style={[styles.connectText, src.connected && styles.connectedText]}>
                 {src.connected ? '✓ Connected' : 'Connect'}
               </Text>
@@ -220,6 +235,15 @@ export default function ProfileScreen() {
           <Text style={styles.prefLabel}>Location</Text>
           <Text style={styles.prefValue}>{profile.location || 'Not set'}</Text>
           <Ionicons name="chevron-forward" size={16} color="#ccc" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Account */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Account</Text>
+        <TouchableOpacity style={styles.signOutRow} onPress={confirmSignOut}>
+          <Ionicons name="log-out-outline" size={18} color="#dc2626" style={{ marginRight: 12 }} />
+          <Text style={styles.signOutText}>Sign out</Text>
         </TouchableOpacity>
       </View>
 
@@ -309,6 +333,8 @@ const styles = StyleSheet.create({
   prefRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 14, marginBottom: 8 },
   prefLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: '#222' },
   prefValue: { fontSize: 13, color: '#aaa', marginRight: 6 },
+  signOutRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 14 },
+  signOutText: { fontSize: 14, fontWeight: '600', color: '#dc2626' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 30 },
   modalCard: { backgroundColor: '#fff', borderRadius: 16, padding: 20, width: '100%' },
   modalTitle: { fontSize: 16, fontWeight: '800', color: '#111', marginBottom: 14 },
