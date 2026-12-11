@@ -13,6 +13,8 @@ import {
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 
+import { colors, font } from '../../theme';
+
 interface Props {
   onGoSignIn: () => void;
 }
@@ -68,7 +70,7 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
 
         {error && (
           <View style={styles.errorBox}>
-            <Ionicons name="alert-circle-outline" size={15} color="#dc2626" />
+            <Ionicons name="alert-circle-outline" size={15} color={colors.danger} />
             <Text style={styles.errorText}>{error}</Text>
           </View>
         )}
@@ -78,7 +80,7 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
           <TextInput
             style={styles.input}
             placeholder="Jane Doe"
-            placeholderTextColor="#777"
+            placeholderTextColor={colors.placeholder}
             value={fullName}
             onChangeText={setFullName}
             autoCapitalize="words"
@@ -91,7 +93,7 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
           <TextInput
             style={styles.input}
             placeholder="you@example.com"
-            placeholderTextColor="#777"
+            placeholderTextColor={colors.placeholder}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -109,7 +111,7 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
             <TextInput
               style={[styles.input, { flex: 1 }]}
               placeholder="Min. 6 characters"
-              placeholderTextColor="#777"
+              placeholderTextColor={colors.placeholder}
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPw}
@@ -117,7 +119,7 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
               onSubmitEditing={handleSignUp}
             />
             <TouchableOpacity onPress={() => setShowPw(v => !v)} style={styles.eyeBtn} hitSlop={12} accessibilityRole="button" accessibilityLabel={showPw ? "Hide password" : "Show password"}>
-              <Ionicons name={showPw ? 'eye-off-outline' : 'eye-outline'} size={20} color="#666" />
+              <Ionicons name={showPw ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.placeholder} />
             </TouchableOpacity>
           </View>
         </View>
@@ -151,61 +153,61 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
           accessibilityRole="button"
           accessibilityHint="Skip sign-up and try the app with local test data only, no account needed"
         >
-          <Ionicons name="flask-outline" size={18} color="#111" style={{ marginRight: 8 }} />
+          <Ionicons name="flask-outline" size={18} color={colors.primary} style={{ marginRight: 8 }} />
           <Text style={styles.guestBtnText}>Continue as Guest (test mode)</Text>
         </TouchableOpacity>
-        <Text style={styles.guestHint}>No account needed — your test data stays on this device only.</Text>
+        <Text style={styles.guestHint}>No account needed. Your test data stays on this device only.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6fb' },
+  container: { flex: 1, backgroundColor: colors.bg },
   inner: { flexGrow: 1, paddingHorizontal: 28, justifyContent: 'center', paddingVertical: 40 },
   logoBlock: { alignItems: 'center', marginBottom: 32 },
   logoCircle: {
     width: 64, height: 64, borderRadius: 20,
-    backgroundColor: '#111', alignItems: 'center', justifyContent: 'center', marginBottom: 10,
+    backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 10,
   },
-  logoText: { fontSize: 28, fontWeight: '800', color: '#fff' },
-  appName: { fontSize: 26, fontWeight: '800', color: '#111', letterSpacing: -0.5 },
-  tagline: { fontSize: 13, color: '#888', marginTop: 2 },
-  heading: { fontSize: 22, fontWeight: '800', color: '#111', marginBottom: 20 },
+  logoText: { fontSize: 28, fontFamily: font.w800, color: '#fff' },
+  appName: { fontSize: 26, fontFamily: font.w800, color: colors.text, letterSpacing: -0.5 },
+  tagline: { fontSize: 13, fontFamily: font.w400, color: colors.placeholder, marginTop: 2 },
+  heading: { fontSize: 22, fontFamily: font.w800, color: colors.text, marginBottom: 20 },
   errorBox: {
     flexDirection: 'row', alignItems: 'center', gap: 7,
-    backgroundColor: '#fef2f2', borderRadius: 10, padding: 12, marginBottom: 14,
+    backgroundColor: colors.dangerBg, borderRadius: 10, padding: 12, marginBottom: 14,
   },
-  errorText: { fontSize: 13, color: '#dc2626', flex: 1 },
+  errorText: { fontSize: 13, fontFamily: font.w400, color: colors.danger, flex: 1 },
   field: { marginBottom: 16 },
-  label: { fontSize: 13, fontWeight: '600', color: '#555', marginBottom: 6 },
+  label: { fontSize: 13, fontFamily: font.w600, color: colors.muted, marginBottom: 6 },
   input: {
-    backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13,
-    fontSize: 14, color: '#111',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 1,
+    backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 16, minHeight: 52,
+    borderWidth: 1, borderColor: colors.borderStrong,
+    fontSize: 15, fontFamily: font.w400, color: colors.text,
   },
   pwRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   eyeBtn: { padding: 4 },
   btn: {
-    backgroundColor: '#111', borderRadius: 14, paddingVertical: 14,
+    backgroundColor: colors.primary, borderRadius: 16, minHeight: 56, justifyContent: 'center',
     alignItems: 'center', marginTop: 8, marginBottom: 20,
   },
   btnDisabled: { opacity: 0.6 },
-  btnText: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  btnText: { fontSize: 16, fontFamily: font.w700, color: '#fff' },
   footer: { flexDirection: 'row', justifyContent: 'center' },
-  footerText: { fontSize: 14, color: '#888' },
-  footerLink: { fontSize: 14, fontWeight: '700', color: '#111' },
+  footerText: { fontSize: 14, fontFamily: font.w400, color: colors.placeholder },
+  footerLink: { fontSize: 14, fontFamily: font.w700, color: colors.primary },
   dividerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 24, marginBottom: 16 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: '#e2e8f0' },
-  dividerText: { fontSize: 12, color: '#999', marginHorizontal: 10, fontWeight: '600' },
+  dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
+  dividerText: { fontSize: 12, color: colors.placeholder, marginHorizontal: 10, fontFamily: font.w600 },
   guestBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1.5, borderColor: '#111', borderRadius: 14, paddingVertical: 13,
+    borderWidth: 1.5, borderColor: colors.primary, borderRadius: 16, minHeight: 52,
   },
-  guestBtnText: { fontSize: 14, fontWeight: '700', color: '#111' },
-  guestHint: { fontSize: 11, color: '#999', textAlign: 'center', marginTop: 8 },
-  successContainer: { flex: 1, backgroundColor: '#f4f6fb', alignItems: 'center', justifyContent: 'center', padding: 40 },
-  successIcon: { fontSize: 60, marginBottom: 16 },
-  successTitle: { fontSize: 26, fontWeight: '800', color: '#111', marginBottom: 8 },
-  successSub: { fontSize: 15, color: '#888', textAlign: 'center', marginBottom: 32, lineHeight: 22 },
+  guestBtnText: { fontSize: 14, fontFamily: font.w700, color: colors.primary },
+  guestHint: { fontSize: 11, fontFamily: font.w400, color: colors.placeholder, textAlign: 'center', marginTop: 8 },
+  successContainer: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 40 },
+  successIcon: { fontSize: 60, fontFamily: font.w400, marginBottom: 16 },
+  successTitle: { fontSize: 26, fontFamily: font.w800, color: colors.text, marginBottom: 8 },
+  successSub: { fontSize: 15, fontFamily: font.w400, color: colors.placeholder, textAlign: 'center', marginBottom: 32, lineHeight: 22 },
 });

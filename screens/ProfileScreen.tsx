@@ -21,6 +21,8 @@ import { fetchProfile, Profile, updateProfile } from '../lib/profile';
 import { confirmAction, showMessage } from '../utils/dialog';
 import { initialOf } from '../utils/jobs';
 
+import { colors, font } from '../theme';
+
 const MAX_FIELD = 80;
 const MAX_SKILL = 40;
 const MAX_SKILLS = 30;
@@ -131,7 +133,7 @@ export default function ProfileScreen() {
   if (loading || !profile) {
     return (
       <View style={[styles.container, styles.centered]} accessibilityLabel="Loading profile">
-        <ActivityIndicator color="#111" />
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
@@ -175,7 +177,7 @@ export default function ProfileScreen() {
           <Text style={styles.statLabel}>Saved</Text>
         </View>
         <View style={styles.statCard}>
-          <Text style={[styles.statNum, { color: '#059669' }]}>{appliedIds.size}</Text>
+          <Text style={[styles.statNum, { color: colors.successText }]}>{appliedIds.size}</Text>
           <Text style={styles.statLabel}>Applied</Text>
         </View>
       </View>
@@ -194,7 +196,7 @@ export default function ProfileScreen() {
               accessibilityLabel={`Remove skill ${skill}`}
             >
               <Text style={styles.skillText}>{skill}</Text>
-              <Ionicons name="close" size={12} color="#6366f1" style={{ marginLeft: 4 }} />
+              <Ionicons name="close" size={12} color={colors.primary} style={{ marginLeft: 4 }} />
             </TouchableOpacity>
           ))}
           {addingSkill ? (
@@ -202,7 +204,7 @@ export default function ProfileScreen() {
               <TextInput
                 style={styles.addSkillInput}
                 placeholder="New skill"
-                placeholderTextColor="#777"
+                placeholderTextColor={colors.placeholder}
                 value={newSkill}
                 onChangeText={setNewSkill}
                 maxLength={MAX_SKILL}
@@ -212,15 +214,15 @@ export default function ProfileScreen() {
                 accessibilityLabel="New skill"
               />
               <TouchableOpacity onPress={addSkill} hitSlop={12} accessibilityRole="button" accessibilityLabel="Add skill">
-                <Ionicons name="checkmark" size={22} color="#059669" />
+                <Ionicons name="checkmark" size={22} color={colors.successText} />
               </TouchableOpacity>
               <TouchableOpacity onPress={() => { setAddingSkill(false); setNewSkill(''); }} hitSlop={12} accessibilityRole="button" accessibilityLabel="Cancel adding skill">
-                <Ionicons name="close" size={22} color="#666" />
+                <Ionicons name="close" size={22} color={colors.placeholder} />
               </TouchableOpacity>
             </View>
           ) : (
             <TouchableOpacity style={styles.addChip} onPress={() => setAddingSkill(true)} hitSlop={{ top: 8, bottom: 8 }} accessibilityRole="button">
-              <Ionicons name="add" size={14} color="#6366f1" />
+              <Ionicons name="add" size={14} color={colors.primary} />
               <Text style={styles.addText}>Add skill</Text>
             </TouchableOpacity>
           )}
@@ -254,22 +256,22 @@ export default function ProfileScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Preferences</Text>
         <TouchableOpacity style={styles.prefRow} onPress={() => openFieldEditor('preferred_salary', 'Preferred salary')} accessibilityRole="button">
-          <Ionicons name="cash-outline" size={18} color="#6366f1" style={{ marginRight: 12 }} />
+          <Ionicons name="cash-outline" size={18} color={colors.primary} style={{ marginRight: 12 }} />
           <Text style={styles.prefLabel}>Preferred salary</Text>
           <Text style={styles.prefValue}>{profile.preferred_salary || 'Not set'}</Text>
-          <Ionicons name="chevron-forward" size={16} color="#ccc" />
+          <Ionicons name="chevron-forward" size={16} color={colors.placeholder} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.prefRow} onPress={() => openFieldEditor('job_type_pref', 'Job type')} accessibilityRole="button">
-          <Ionicons name="briefcase-outline" size={18} color="#6366f1" style={{ marginRight: 12 }} />
+          <Ionicons name="briefcase-outline" size={18} color={colors.primary} style={{ marginRight: 12 }} />
           <Text style={styles.prefLabel}>Job type</Text>
           <Text style={styles.prefValue}>{profile.job_type_pref || 'Not set'}</Text>
-          <Ionicons name="chevron-forward" size={16} color="#ccc" />
+          <Ionicons name="chevron-forward" size={16} color={colors.placeholder} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.prefRow} onPress={() => openFieldEditor('location', 'Location')} accessibilityRole="button">
-          <Ionicons name="location-outline" size={18} color="#6366f1" style={{ marginRight: 12 }} />
+          <Ionicons name="location-outline" size={18} color={colors.primary} style={{ marginRight: 12 }} />
           <Text style={styles.prefLabel}>Location</Text>
           <Text style={styles.prefValue}>{profile.location || 'Not set'}</Text>
-          <Ionicons name="chevron-forward" size={16} color="#ccc" />
+          <Ionicons name="chevron-forward" size={16} color={colors.placeholder} />
         </TouchableOpacity>
       </View>
 
@@ -277,7 +279,7 @@ export default function ProfileScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Account</Text>
         <TouchableOpacity style={styles.signOutRow} onPress={confirmSignOut} accessibilityRole="button">
-          <Ionicons name="log-out-outline" size={18} color="#dc2626" style={{ marginRight: 12 }} />
+          <Ionicons name="log-out-outline" size={18} color={colors.danger} style={{ marginRight: 12 }} />
           <Text style={styles.signOutText}>Sign out</Text>
         </TouchableOpacity>
       </View>
@@ -296,7 +298,7 @@ export default function ProfileScreen() {
               maxLength={MAX_FIELD}
               autoFocus
               placeholder={editField?.label}
-              placeholderTextColor="#777"
+              placeholderTextColor={colors.placeholder}
               returnKeyType="done"
               onSubmitEditing={saveField}
               accessibilityLabel={editField?.label}
@@ -318,7 +320,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6fb' },
+  container: { flex: 1, backgroundColor: colors.bg },
   centered: { alignItems: 'center', justifyContent: 'center' },
   content: { paddingBottom: 50 },
   avatarSection: { alignItems: 'center', paddingTop: 30, paddingBottom: 20 },
@@ -326,70 +328,67 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#111',
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
-  avatarText: { fontSize: 32, fontWeight: '700', color: '#fff' },
-  name: { fontSize: 22, fontWeight: '800', color: '#111', marginBottom: 4 },
-  tagline: { fontSize: 14, color: '#777', marginBottom: 10 },
-  openBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#dcfce7', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
-  greenDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#16a34a' },
-  greyDot: { backgroundColor: '#9ca3af' },
-  openText: { fontSize: 12, fontWeight: '600', color: '#16a34a' },
-  greyText: { color: '#6b7280' },
+  avatarText: { fontSize: 32, fontFamily: font.w700, color: '#fff' },
+  name: { fontSize: 22, fontFamily: font.w800, color: colors.text, marginBottom: 4 },
+  tagline: { fontSize: 14, fontFamily: font.w400, color: colors.placeholder, marginBottom: 10 },
+  openBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.successBg, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
+  greenDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.successText },
+  greyDot: { backgroundColor: colors.placeholder },
+  openText: { fontSize: 12, fontFamily: font.w600, color: colors.successText },
+  greyText: { color: colors.muted },
   statsRow: { flexDirection: 'row', marginHorizontal: 20, gap: 10, marginBottom: 20 },
   statCard: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 14,
     padding: 16,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  statNum: { fontSize: 24, fontWeight: '800', color: '#111', marginBottom: 2 },
-  statLabel: { fontSize: 11, color: '#555', fontWeight: '600' },
+  statNum: { fontSize: 24, fontFamily: font.w800, color: colors.text, marginBottom: 2 },
+  statLabel: { fontSize: 11, color: colors.muted, fontFamily: font.w600 },
   section: { marginHorizontal: 20, marginBottom: 20 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#111', marginBottom: 4 },
-  sectionSub: { fontSize: 12, color: '#555', marginBottom: 12 },
+  sectionTitle: { fontSize: 16, fontFamily: font.w800, color: colors.text, marginBottom: 4 },
+  sectionSub: { fontSize: 12, fontFamily: font.w400, color: colors.muted, marginBottom: 12 },
   skillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' },
-  skillChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#ede9fe', borderRadius: 20, paddingHorizontal: 13, paddingVertical: 6 },
-  skillText: { fontSize: 13, fontWeight: '600', color: '#6366f1' },
-  addChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: '#c7d2fe', borderRadius: 20, paddingHorizontal: 13, paddingVertical: 6, borderStyle: 'dashed' },
-  addText: { fontSize: 13, fontWeight: '600', color: '#6366f1' },
-  addSkillRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 13, paddingVertical: 4, borderWidth: 1.5, borderColor: '#c7d2fe' },
-  addSkillInput: { fontSize: 13, color: '#222', minWidth: 90, paddingVertical: 4 },
-  sourceRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 12, marginBottom: 8 },
+  skillChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryTint, borderRadius: 20, paddingHorizontal: 13, paddingVertical: 6 },
+  skillText: { fontSize: 13, fontFamily: font.w600, color: colors.primary },
+  addChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: colors.primaryTint, borderRadius: 20, paddingHorizontal: 13, paddingVertical: 6, borderStyle: 'dashed' },
+  addText: { fontSize: 13, fontFamily: font.w600, color: colors.primary },
+  addSkillRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: 20, paddingHorizontal: 13, paddingVertical: 4, borderWidth: 1.5, borderColor: colors.primaryTint },
+  addSkillInput: { fontSize: 13, fontFamily: font.w400, color: colors.text, minWidth: 90, paddingVertical: 4 },
+  sourceRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginBottom: 8 },
   sourceIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  sourceName: { flex: 1, fontSize: 14, fontWeight: '600', color: '#222' },
-  connectBtn: { borderWidth: 1.5, borderColor: '#e2e8f0', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
-  connectText: { fontSize: 12, fontWeight: '600', color: '#64748b' },
-  prefRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 14, marginBottom: 8 },
-  prefLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: '#222' },
-  prefValue: { fontSize: 13, color: '#555', marginRight: 6 },
-  signOutRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 14 },
-  signOutText: { fontSize: 14, fontWeight: '600', color: '#dc2626' },
+  sourceName: { flex: 1, fontSize: 14, fontFamily: font.w600, color: colors.text },
+  connectBtn: { borderWidth: 1.5, borderColor: colors.border, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
+  connectText: { fontSize: 12, fontFamily: font.w600, color: colors.muted },
+  prefRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 14, marginBottom: 8 },
+  prefLabel: { flex: 1, fontSize: 14, fontFamily: font.w600, color: colors.text },
+  prefValue: { fontSize: 13, fontFamily: font.w400, color: colors.muted, marginRight: 6 },
+  signOutRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 14 },
+  signOutText: { fontSize: 14, fontFamily: font.w600, color: colors.danger },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 30 },
-  modalCard: { backgroundColor: '#fff', borderRadius: 16, padding: 20, width: '100%' },
-  modalTitle: { fontSize: 16, fontWeight: '800', color: '#111', marginBottom: 14 },
+  modalCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 20, width: '100%' },
+  modalTitle: { fontSize: 16, fontFamily: font.w800, color: colors.text, marginBottom: 14 },
   modalInput: {
     borderWidth: 1.5,
-    borderColor: '#e2e8f0',
+    borderColor: colors.border,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    fontSize: 14,
-    color: '#222',
+    fontSize: 14, fontFamily: font.w400,
+    color: colors.text,
     marginBottom: 16,
   },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
   modalCancelBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
-  modalCancelText: { fontSize: 14, fontWeight: '600', color: '#444' },
-  modalSaveBtn: { backgroundColor: '#111', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
-  modalSaveText: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  modalCancelText: { fontSize: 14, fontFamily: font.w600, color: colors.muted },
+  modalSaveBtn: { backgroundColor: colors.primary, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
+  modalSaveText: { fontSize: 14, fontFamily: font.w700, color: '#fff' },
 });

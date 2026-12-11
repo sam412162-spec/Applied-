@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Job, JOB_TYPE_COLORS, PLATFORM_COLORS, PLATFORM_ICONS } from '../data/jobs';
 import { useSaved } from '../context/SavedContext';
+import { colors, font } from '../theme';
 
-const FALLBACK_COLOR = '#475569';
+const FALLBACK_COLOR = colors.muted;
 
 export default function JobCard({ job }: { job: Job }) {
   const { isSaved, isApplied, toggleSaved, applyToJob } = useSaved();
@@ -33,7 +34,7 @@ export default function JobCard({ job }: { job: Job }) {
             <Ionicons
               name={saved ? 'bookmark' : 'bookmark-outline'}
               size={22}
-              color={saved ? '#d97706' : '#777'}
+              color={saved ? colors.primary : colors.placeholder}
             />
           </TouchableOpacity>
         </View>
@@ -60,7 +61,7 @@ export default function JobCard({ job }: { job: Job }) {
         </View>
         {job.remote && (
           <View style={styles.remoteBadge}>
-            <Ionicons name="wifi-outline" size={11} color="#15803d" />
+            <Ionicons name="wifi-outline" size={11} color={colors.successText} />
             <Text style={styles.remoteText}>Remote</Text>
           </View>
         )}
@@ -72,7 +73,7 @@ export default function JobCard({ job }: { job: Job }) {
       {/* Salary */}
       {!!job.salary && (
         <View style={styles.salaryRow}>
-          <Ionicons name="cash-outline" size={13} color="#555" />
+          <Ionicons name="cash-outline" size={13} color={colors.muted} />
           <Text style={styles.salary}>{job.salary}</Text>
         </View>
       )}
@@ -103,15 +104,12 @@ export default function JobCard({ job }: { job: Job }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 18,
     padding: 16,
     marginBottom: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 10,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   topRow: {
     flexDirection: 'row',
@@ -129,7 +127,7 @@ const styles = StyleSheet.create({
   },
   platformText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: font.w600,
   },
   topRight: {
     flexDirection: 'row',
@@ -137,8 +135,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   postedAt: {
-    fontSize: 12,
-    color: '#666',
+    fontSize: 12, fontFamily: font.w400,
+    color: colors.placeholder,
   },
   bodyRow: {
     flexDirection: 'row',
@@ -149,12 +147,12 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 12,
-    backgroundColor: '#f4f6fb',
+    backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   logoEmoji: {
-    fontSize: 22,
+    fontSize: 22, fontFamily: font.w400,
   },
   titleBlock: {
     flex: 1,
@@ -162,13 +160,13 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontWeight: '700',
-    color: '#111',
+    fontFamily: font.w700,
+    color: colors.text,
     marginBottom: 3,
   },
   company: {
-    fontSize: 13,
-    color: '#555',
+    fontSize: 13, fontFamily: font.w400,
+    color: colors.muted,
   },
   badgeRow: {
     flexDirection: 'row',
@@ -182,18 +180,18 @@ const styles = StyleSheet.create({
   },
   typeText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontFamily: font.w600,
   },
   levelBadge: {
     borderRadius: 20,
     paddingHorizontal: 9,
     paddingVertical: 3,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: colors.bg,
   },
   levelText: {
     fontSize: 11,
-    fontWeight: '600',
-    color: '#475569',
+    fontFamily: font.w600,
+    color: colors.muted,
   },
   remoteBadge: {
     flexDirection: 'row',
@@ -202,16 +200,16 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 9,
     paddingVertical: 3,
-    backgroundColor: '#dcfce7',
+    backgroundColor: colors.successBg,
   },
   remoteText: {
     fontSize: 11,
-    fontWeight: '600',
-    color: '#15803d',
+    fontFamily: font.w600,
+    color: colors.successText,
   },
   description: {
-    fontSize: 13,
-    color: '#555',
+    fontSize: 13, fontFamily: font.w400,
+    color: colors.muted,
     lineHeight: 19,
     marginBottom: 10,
   },
@@ -223,8 +221,8 @@ const styles = StyleSheet.create({
   },
   salary: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#333',
+    fontFamily: font.w600,
+    color: colors.text,
   },
   tagsRow: {
     flexDirection: 'row',
@@ -240,24 +238,24 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 11,
-    fontWeight: '500',
+    fontFamily: font.w500,
   },
   applyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#111',
+    backgroundColor: colors.primary,
     borderRadius: 12,
     paddingVertical: 11,
     minHeight: 44,
   },
   applyBtnDone: {
-    backgroundColor: '#059669',
+    backgroundColor: colors.successText,
   },
   applyText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: font.w700,
     color: '#fff',
   },
 });

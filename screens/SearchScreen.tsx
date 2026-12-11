@@ -14,6 +14,7 @@ import ListState from '../components/ListState';
 import { useJobs } from '../context/JobsContext';
 import { ExperienceLevel } from '../data/jobs';
 import { filterJobs, plural } from '../utils/jobs';
+import { colors, font } from '../theme';
 
 const LEVELS: ExperienceLevel[] = ['Entry', 'Mid', 'Senior', 'Lead', 'Executive'];
 const LOCATIONS = ['', 'Cape Town', 'Johannesburg', 'Durban', 'Pretoria', 'Remote'];
@@ -35,11 +36,11 @@ export default function SearchScreen() {
       <Text style={styles.heading} accessibilityRole="header">Search</Text>
 
       <View style={styles.searchRow}>
-        <Ionicons name="search-outline" size={18} color="#666" style={{ marginRight: 8 }} />
+        <Ionicons name="search-outline" size={18} color={colors.placeholder} style={{ marginRight: 8 }} />
         <TextInput
           style={styles.input}
           placeholder="Search jobs, skills, companies..."
-          placeholderTextColor="#777"
+          placeholderTextColor={colors.placeholder}
           value={query}
           onChangeText={setQuery}
           returnKeyType="search"
@@ -48,7 +49,7 @@ export default function SearchScreen() {
         />
         {query.length > 0 && (
           <TouchableOpacity onPress={() => setQuery('')} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear search">
-            <Ionicons name="close-circle" size={18} color="#888" />
+            <Ionicons name="close-circle" size={18} color={colors.placeholder} />
           </TouchableOpacity>
         )}
       </View>
@@ -119,11 +120,12 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6fb' },
+  container: { flex: 1, backgroundColor: colors.bg },
   heading: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: '#111',
+    fontSize: 30,
+    fontFamily: font.w800,
+    color: colors.text,
+    letterSpacing: -0.6,
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 12,
@@ -133,31 +135,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginHorizontal: 20,
     marginBottom: 16,
-    backgroundColor: '#fff',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
-  input: { flex: 1, fontSize: 14, color: '#222' },
+  input: { flex: 1, fontSize: 14, fontFamily: font.w400, color: colors.text },
   section: { paddingHorizontal: 20, marginBottom: 12 },
-  filterLabel: { fontSize: 12, fontWeight: '700', color: '#555', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
+  filterLabel: { fontSize: 12, fontFamily: font.w700, color: colors.muted, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: {
-    borderWidth: 1.5,
-    borderColor: '#e2e8f0',
-    borderRadius: 20,
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: colors.surface,
   },
-  chipActive: { backgroundColor: '#111', borderColor: '#111' },
-  chipText: { fontSize: 12, fontWeight: '600', color: '#475569' },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 12, fontFamily: font.w600, color: colors.muted },
   chipTextActive: { color: '#fff' },
-  resultCount: { fontSize: 12, color: '#555', paddingHorizontal: 20, marginBottom: 4 },
+  resultCount: { fontSize: 12, fontFamily: font.w400, color: colors.muted, paddingHorizontal: 20, marginBottom: 4 },
   list: { padding: 20, paddingTop: 8, paddingBottom: 40 },
 });

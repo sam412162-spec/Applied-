@@ -14,8 +14,9 @@ import JobCard from '../components/JobCard';
 import ListState from '../components/ListState';
 import { useAuth } from '../context/AuthContext';
 import { useJobs } from '../context/JobsContext';
-import { ALL_JOB_TYPES, ALL_PLATFORMS, JobType, Platform, PLATFORM_COLORS } from '../data/jobs';
+import { ALL_JOB_TYPES, ALL_PLATFORMS, JobType, Platform } from '../data/jobs';
 import { filterJobs, greetingFor, initialOf, plural } from '../utils/jobs';
+import { colors, font } from '../theme';
 
 const PILL_HIT = { top: 8, bottom: 8, left: 2, right: 2 };
 
@@ -44,22 +45,28 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>{greetingFor(new Date().getHours())} 👋</Text>
-          <Text style={styles.title} accessibilityRole="header">Find your next role</Text>
+        <View style={styles.brand}>
+          <View style={styles.brandMark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text style={styles.brandMarkText}>A</Text>
+          </View>
+          <Text style={styles.brandName}>Applied</Text>
         </View>
         <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Text style={styles.avatarText}>{initialOf(user?.user_metadata?.full_name ?? user?.email)}</Text>
         </View>
       </View>
+      <View style={styles.titleBlock}>
+        <Text style={styles.greeting}>{greetingFor(new Date().getHours())}</Text>
+        <Text style={styles.title} accessibilityRole="header">Find your next role</Text>
+      </View>
 
       {/* Search */}
       <View style={styles.searchRow}>
-        <Ionicons name="search-outline" size={18} color="#666" style={{ marginRight: 8 }} />
+        <Ionicons name="search-outline" size={18} color={colors.placeholder} style={{ marginRight: 8 }} />
         <TextInput
           style={styles.searchInput}
           placeholder="Job title, company, skill..."
-          placeholderTextColor="#777"
+          placeholderTextColor={colors.placeholder}
           value={search}
           onChangeText={setSearch}
           returnKeyType="search"
@@ -68,7 +75,7 @@ export default function HomeScreen() {
         />
         {search.length > 0 && (
           <TouchableOpacity onPress={() => setSearch('')} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear search">
-            <Ionicons name="close-circle" size={18} color="#888" />
+            <Ionicons name="close-circle" size={18} color={colors.placeholder} />
           </TouchableOpacity>
         )}
       </View>
@@ -83,7 +90,7 @@ export default function HomeScreen() {
           accessibilityState={{ checked: remoteOnly }}
           accessibilityLabel="Remote only"
         >
-          <Ionicons name="wifi-outline" size={14} color={remoteOnly ? '#fff' : '#15803d'} />
+          <Ionicons name="wifi-outline" size={14} color={remoteOnly ? '#fff' : colors.successText} />
           <Text style={[styles.remoteToggleText, remoteOnly && { color: '#fff' }]}>Remote only</Text>
         </TouchableOpacity>
         {!loading && !error && <Text style={styles.resultsCount}>{plural(filtered.length, 'job')}</Text>}
@@ -107,11 +114,10 @@ export default function HomeScreen() {
         </TouchableOpacity>
         {ALL_PLATFORMS.map(p => {
           const active = selectedPlatform === p;
-          const c = PLATFORM_COLORS[p];
           return (
             <TouchableOpacity
               key={p}
-              style={[styles.pill, active && { backgroundColor: c, borderColor: c }]}
+              style={[styles.pill, active && styles.pillActive]}
               onPress={() => setSelectedPlatform(active ? null : p)}
               hitSlop={PILL_HIT}
               accessibilityRole="button"
@@ -197,38 +203,52 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f4f6fb',
+    backgroundColor: colors.bg,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 8,
+    paddingTop: 12,
   },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandMark: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandMarkText: { color: '#fff', fontSize: 20, fontFamily: font.w800 },
+  brandName: { fontSize: 20, fontFamily: font.w800, color: colors.text, letterSpacing: -0.2 },
+  titleBlock: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 4 },
   greeting: {
-    fontSize: 13,
-    color: '#555',
-    marginBottom: 2,
+    fontSize: 14, fontFamily: font.w600,
+    color: colors.primary,
+    marginBottom: 4,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#111',
-    letterSpacing: -0.5,
+    fontSize: 30,
+    lineHeight: 34,
+    fontFamily: font.w800,
+    color: colors.text,
+    letterSpacing: -0.6,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#111',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    color: '#fff',
-    fontWeight: '700',
+    color: colors.text,
+    fontFamily: font.w700,
     fontSize: 16,
   },
   searchRow: {
@@ -236,20 +256,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginHorizontal: 20,
     marginVertical: 12,
-    backgroundColor: '#fff',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
-    color: '#222',
+    fontSize: 14, fontFamily: font.w400,
+    color: colors.text,
   },
   remoteRow: {
     flexDirection: 'row',
@@ -263,27 +280,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     borderWidth: 1.5,
-    borderColor: '#15803d',
+    borderColor: colors.successText,
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 5,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   remoteToggleOn: {
-    backgroundColor: '#15803d',
-    borderColor: '#15803d',
+    backgroundColor: colors.successText,
+    borderColor: colors.successText,
   },
   remoteToggleText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#15803d',
+    fontFamily: font.w600,
+    color: colors.successText,
   },
   resultsCount: {
-    fontSize: 12,
-    color: '#555',
+    fontSize: 12, fontFamily: font.w400,
+    color: colors.muted,
   },
   pillScroll: {
-    maxHeight: 42,
+    height: 48,
+    flexGrow: 0,
+    flexShrink: 0,
   },
   pillContent: {
     paddingHorizontal: 20,
@@ -291,21 +310,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   pill: {
-    borderWidth: 1.5,
-    borderColor: '#e2e8f0',
-    borderRadius: 20,
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: colors.surface,
   },
   pillActive: {
-    backgroundColor: '#111',
-    borderColor: '#111',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   pillText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#475569',
+    fontFamily: font.w600,
+    color: colors.muted,
   },
   pillTextActive: {
     color: '#fff',
@@ -316,9 +335,9 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   sampleNote: {
-    fontSize: 12,
-    color: '#92400e',
-    backgroundColor: '#fef3c7',
+    fontSize: 12, fontFamily: font.w400,
+    color: colors.draftText,
+    backgroundColor: colors.draftBg,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -331,9 +350,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#111',
+    borderColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  clearText: { fontWeight: '700', color: '#111' },
+  clearText: { fontFamily: font.w700, color: colors.primary },
 });

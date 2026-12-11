@@ -6,6 +6,7 @@ import ListState from '../components/ListState';
 import { useJobs } from '../context/JobsContext';
 import { useSaved } from '../context/SavedContext';
 import { plural } from '../utils/jobs';
+import { colors, font } from '../theme';
 
 export default function SavedScreen() {
   const { jobs, loading, error, reload } = useJobs();
@@ -20,7 +21,7 @@ export default function SavedScreen() {
 
       {appliedCount > 0 && (
         <View style={styles.appliedBanner}>
-          <Ionicons name="checkmark-circle" size={18} color="#059669" />
+          <Ionicons name="checkmark-circle" size={18} color={colors.successText} />
           <Text style={styles.appliedText}>
             You've applied to <Text style={styles.appliedCount}>{plural(appliedCount, 'job')}</Text>
           </Text>
@@ -54,11 +55,12 @@ export default function SavedScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6fb' },
+  container: { flex: 1, backgroundColor: colors.bg },
   heading: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: '#111',
+    fontSize: 30,
+    fontFamily: font.w800,
+    color: colors.text,
+    letterSpacing: -0.6,
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 16,
@@ -69,17 +71,17 @@ const styles = StyleSheet.create({
     gap: 8,
     marginHorizontal: 20,
     marginBottom: 12,
-    backgroundColor: '#dcfce7',
+    backgroundColor: colors.successBg,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  appliedText: { fontSize: 13, color: '#166534' },
-  appliedCount: { fontWeight: '700' },
+  appliedText: { fontSize: 13, fontFamily: font.w400, color: colors.successText },
+  appliedCount: { fontFamily: font.w700 },
   sectionLabel: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#555',
+    fontFamily: font.w700,
+    color: colors.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginBottom: 12,
