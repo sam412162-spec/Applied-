@@ -328,7 +328,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   centered: { alignItems: 'center', justifyContent: 'center' },
-  content: { paddingBottom: 50 },
+  content: { paddingBottom: 110 },
   avatarSection: { alignItems: 'center', paddingTop: 30, paddingBottom: 20 },
   avatar: {
     width: 80,

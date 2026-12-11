@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 12, fontFamily: font.w600, color: colors.muted },
   chipTextActive: { color: '#fff' },
   resultCount: { fontSize: 12, fontFamily: font.w400, color: colors.muted, marginBottom: 10 },
-  list: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 },
+  list: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 110 },
   footer: { alignItems: 'center', paddingTop: 4, paddingBottom: 8 },
   moreBtn: {
     minHeight: 44,

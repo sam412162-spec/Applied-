@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import BrandMark from '../components/BrandMark';
 import JobCard from '../components/JobCard';
 import ListState from '../components/ListState';
 import { useAuth } from '../context/AuthContext';
@@ -55,9 +56,7 @@ export default function HomeScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.brand}>
-          <View style={styles.brandMark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Text style={styles.brandMarkText}>A</Text>
-          </View>
+          <BrandMark size={36} />
           <Text style={styles.brandName}>Applied</Text>
         </View>
         <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -222,15 +221,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  brandMark: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandMarkText: { color: '#fff', fontSize: 20, fontFamily: font.w800 },
   brandName: { fontSize: 20, fontFamily: font.w800, color: colors.text, letterSpacing: -0.2 },
   titleBlock: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 4 },
   greeting: {
@@ -341,7 +331,7 @@ const styles = StyleSheet.create({
   list: {
     padding: 20,
     paddingTop: 12,
-    paddingBottom: 40,
+    paddingBottom: 110,
   },
   sampleNote: {
     fontSize: 12, fontFamily: font.w400,

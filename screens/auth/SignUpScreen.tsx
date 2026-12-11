@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import BrandMark from '../../components/BrandMark';
 import { useAuth } from '../../context/AuthContext';
 
 import { colors, font } from '../../theme';
@@ -59,8 +60,8 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <View style={styles.logoBlock}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoText}>A</Text>
+          <View style={{ marginBottom: 10 }}>
+            <BrandMark size={64} />
           </View>
           <Text style={styles.appName}>Applied</Text>
           <Text style={styles.tagline}>Your career, accelerated.</Text>
@@ -166,11 +167,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   inner: { flexGrow: 1, paddingHorizontal: 28, justifyContent: 'center', paddingVertical: 40 },
   logoBlock: { alignItems: 'center', marginBottom: 32 },
-  logoCircle: {
-    width: 64, height: 64, borderRadius: 20,
-    backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 10,
-  },
-  logoText: { fontSize: 28, fontFamily: font.w800, color: '#fff' },
   appName: { fontSize: 26, fontFamily: font.w800, color: colors.text, letterSpacing: -0.5 },
   tagline: { fontSize: 13, fontFamily: font.w400, color: colors.placeholder, marginTop: 2 },
   heading: { fontSize: 22, fontFamily: font.w800, color: colors.text, marginBottom: 20 },

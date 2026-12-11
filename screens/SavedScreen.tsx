@@ -86,5 +86,5 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     marginBottom: 12,
   },
-  list: { padding: 20, paddingTop: 8, paddingBottom: 40 },
+  list: { padding: 20, paddingTop: 8, paddingBottom: 110 },
 });
