@@ -21,3 +21,9 @@ Run before every tester or store release. Log results in `docs/REVIEW-LOG.md`.
 - Never build PostgREST filter strings from user input.
 - Upserts need an explicit `onConflict` that matches a unique constraint.
 - Never show an integration as "Connected" unless it is.
+
+## Tester distribution
+- Testers use store Expo Go. It runs only the latest Expo SDK. Check `https://api.expo.dev/v2/versions/latest` before publishing and upgrade if behind.
+- Keep `runtimeVersion` policy `sdkVersion` while testers use Expo Go. Change it before the first store build.
+- Publish: `npx eas-cli update --channel preview --message "..." --environment preview`
+- Link: `exp://u.expo.dev/1553a046-634b-45b5-8dc9-9ea66b8d5462?runtime-version=exposdk%3A58.0.0&channel-name=preview`

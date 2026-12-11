@@ -99,3 +99,16 @@ Manual device checks still needed (once the backend is back):
 
 ### Gate
 Does not ship. Open high items: backend down, signed-in flows untested, no privacy notice.
+
+## Round 1 addendum, 2026-12-11: distribution
+| Sev | Finding | Status |
+|---|---|---|
+| H | Project was on SDK 56. Store Expo Go only runs the latest SDK (58: iOS Expo Go 58.0.7, Android 58.0.6), so testers could not open it, by tunnel or update. | FIXED: upgraded to SDK 58 (React Native 0.88.2, React 19.3.0) |
+| H | `eas update:configure` set runtime policy `appVersion` (runtime `1.0.0`). Expo Go only loads updates with an `exposdk:` runtime. | FIXED: policy `sdkVersion`, runtime `exposdk:58.0.0`. Switch to `fingerprint` or `appVersion` before making store builds |
+| M | `@stripe/stripe-react-native` config plugin crashed `expo config` on SDK 58 (no `merchantIdentifier`). Package was unused. | FIXED: removed |
+| L | `expo-font` peer dependency missing. | FIXED: expo-doctor 20/20 |
+| - | EAS Update published to channel `preview`, update group `b551705d-437d-41b1-b6ff-b27542a3514f`. Manifest checked for iOS and Android; both bundles download. | PASS |
+
+Persistent Expo Go link (latest update on `preview`, works with the laptop off):
+`exp://u.expo.dev/1553a046-634b-45b5-8dc9-9ea66b8d5462?runtime-version=exposdk%3A58.0.0&channel-name=preview`
+Publish a new version: `npx eas-cli update --channel preview --message "..." --environment preview`
