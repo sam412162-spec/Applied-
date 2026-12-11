@@ -13,7 +13,9 @@ import JobCard from '../components/JobCard';
 import ListState from '../components/ListState';
 import { useJobs } from '../context/JobsContext';
 import { ExperienceLevel } from '../data/jobs';
+import { jobMatchScore } from '../utils/cvMatch';
 import { filterJobs, plural } from '../utils/jobs';
+import { useUserSkills } from '../utils/useUserSkills';
 import { colors, font } from '../theme';
 
 const LEVELS: ExperienceLevel[] = ['Entry', 'Mid', 'Senior', 'Lead', 'Executive'];
@@ -22,14 +24,19 @@ const CHIP_HIT = { top: 6, bottom: 6, left: 2, right: 2 };
 
 export default function SearchScreen() {
   const { jobs, loading, error, reload } = useJobs();
+  const skills = useUserSkills();
   const [query, setQuery] = useState('');
   const [level, setLevel] = useState<ExperienceLevel | null>(null);
   const [location, setLocation] = useState('');
+  const [sortByMatch, setSortByMatch] = useState(false);
 
-  const results = useMemo(
-    () => filterJobs(jobs, { query, level, location, searchDescription: true }),
-    [jobs, query, level, location],
-  );
+  const results = useMemo(() => {
+    const filtered = filterJobs(jobs, { query, level, location, searchDescription: true });
+    if (!sortByMatch || skills.length === 0) return filtered;
+    return [...filtered].sort(
+      (a, b) => jobMatchScore([...b.tags, ...b.requirements], skills) - jobMatchScore([...a.tags, ...a.requirements], skills),
+    );
+  }, [jobs, query, level, location, sortByMatch, skills]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -94,12 +101,30 @@ export default function SearchScreen() {
         </View>
       </View>
 
-      {!loading && !error && <Text style={styles.resultCount}>{plural(results.length, 'result')}</Text>}
+      {!loading && !error && (
+        <View style={styles.resultRow}>
+          <Text style={styles.resultCount}>{plural(results.length, 'result')}</Text>
+          {skills.length > 0 && (
+            <TouchableOpacity
+              style={[styles.matchToggle, sortByMatch && styles.chipActive]}
+              onPress={() => setSortByMatch(v => !v)}
+              hitSlop={CHIP_HIT}
+              accessibilityRole="button"
+              accessibilityState={{ selected: sortByMatch }}
+            >
+              <Ionicons name="sparkles-outline" size={12} color={sortByMatch ? '#fff' : colors.muted} />
+              <Text style={[styles.chipText, sortByMatch && styles.chipTextActive]}>Best match</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
 
       <FlatList
         data={loading || error ? [] : results}
         keyExtractor={item => item.id}
-        renderItem={({ item }) => <JobCard job={item} />}
+        renderItem={({ item }) => (
+          <JobCard job={item} matchScore={skills.length > 0 ? jobMatchScore([...item.tags, ...item.requirements], skills) : undefined} />
+        )}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -157,6 +182,12 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 12, fontFamily: font.w600, color: colors.muted },
   chipTextActive: { color: '#fff' },
-  resultCount: { fontSize: 12, fontFamily: font.w400, color: colors.muted, paddingHorizontal: 20, marginBottom: 4 },
+  resultRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, marginBottom: 4 },
+  resultCount: { fontSize: 12, fontFamily: font.w400, color: colors.muted },
+  matchToggle: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 999,
+    paddingHorizontal: 10, paddingVertical: 4, backgroundColor: colors.surface,
+  },
   list: { padding: 20, paddingTop: 8, paddingBottom: 40 },
 });

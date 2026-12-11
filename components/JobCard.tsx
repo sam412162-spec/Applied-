@@ -6,7 +6,15 @@ import { colors, font } from '../theme';
 
 const FALLBACK_COLOR = colors.muted;
 
-export default function JobCard({ job }: { job: Job }) {
+interface Props {
+  job: Job;
+  /** 0-100 overlap between the signed-in user's skills and this job's requirements, when a CV/skills exist. */
+  matchScore?: number;
+}
+
+const matchColor = (score: number) => (score >= 70 ? colors.successText : score >= 40 ? '#B45309' : colors.muted);
+
+export default function JobCard({ job, matchScore }: Props) {
   const { isSaved, isApplied, toggleSaved, applyToJob } = useSaved();
   const color = PLATFORM_COLORS[job.platform] ?? FALLBACK_COLOR;
   const icon = (PLATFORM_ICONS[job.platform] ?? 'briefcase') as any;
@@ -23,6 +31,11 @@ export default function JobCard({ job }: { job: Job }) {
           <Text style={[styles.platformText, { color }]}>{job.platform}</Text>
         </View>
         <View style={styles.topRight}>
+          {matchScore != null && (
+            <View style={[styles.matchBadge, { backgroundColor: matchColor(matchScore) + '18' }]} accessibilityLabel={`${matchScore} percent match with your CV`}>
+              <Text style={[styles.matchText, { color: matchColor(matchScore) }]}>{matchScore}% match</Text>
+            </View>
+          )}
           {!!job.postedAt && <Text style={styles.postedAt}>{job.postedAt}</Text>}
           <TouchableOpacity
             onPress={() => toggleSaved(job.id)}
@@ -137,6 +150,15 @@ const styles = StyleSheet.create({
   postedAt: {
     fontSize: 12, fontFamily: font.w400,
     color: colors.placeholder,
+  },
+  matchBadge: {
+    borderRadius: 20,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  matchText: {
+    fontSize: 11,
+    fontFamily: font.w700,
   },
   bodyRow: {
     flexDirection: 'row',

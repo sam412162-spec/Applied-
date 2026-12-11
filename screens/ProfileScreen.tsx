@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -16,10 +17,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useJobs } from '../context/JobsContext';
 import { useSaved } from '../context/SavedContext';
+import { clearCv, CvMeta, getCvMeta, setCv } from '../lib/cvStore';
 import { guestFetchProfile, guestUpdateProfile } from '../lib/guestStore';
 import { fetchProfile, Profile, updateProfile } from '../lib/profile';
+import { extractSkillsFromText } from '../utils/cvMatch';
 import { confirmAction, showMessage } from '../utils/dialog';
 import { initialOf } from '../utils/jobs';
+import { extractPdfText } from '../utils/pdfText';
 
 import { colors, font } from '../theme';
 
@@ -59,6 +63,8 @@ export default function ProfileScreen() {
   const [editValue, setEditValue] = useState('');
   const [addingSkill, setAddingSkill] = useState(false);
   const [newSkill, setNewSkill] = useState('');
+  const [cvMeta, setCvMeta] = useState<CvMeta | null>(null);
+  const [uploadingCv, setUploadingCv] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,6 +76,7 @@ export default function ProfileScreen() {
     load
       .then(p => { if (!cancelled) setProfile(p ?? defaultProfile(user.id, user.user_metadata?.full_name)); })
       .finally(() => { if (!cancelled) setLoading(false); });
+    getCvMeta(user.id).then(m => { if (!cancelled) setCvMeta(m); });
     return () => { cancelled = true; };
   }, [user?.id, isGuest]);
 
@@ -124,6 +131,67 @@ export default function ProfileScreen() {
 
   const connectSource = (name: string) => {
     showMessage(`Connect ${name}`, "This integration isn't available yet. We'll let you know when it's ready.");
+  };
+
+  const uploadCv = async () => {
+    if (!user || !profile || uploadingCv) return;
+    const picked = await DocumentPicker.getDocumentAsync({
+      type: ['application/pdf', 'text/plain'],
+      copyToCacheDirectory: true,
+    });
+    if (picked.canceled || !picked.assets?.[0]) return;
+    const file = picked.assets[0];
+    setUploadingCv(true);
+    try {
+      const isPdf = /\.pdf$/i.test(file.name ?? '') || file.mimeType === 'application/pdf';
+      let text: string;
+      if (isPdf) {
+        const res = await fetch(file.uri);
+        const buf = await res.arrayBuffer();
+        text = extractPdfText(new Uint8Array(buf));
+      } else {
+        const res = await fetch(file.uri);
+        text = await res.text();
+      }
+      if (text.trim().length < 20) {
+        showMessage(
+          'Could not read that file',
+          "We couldn't find readable text in that CV. Try a different PDF export, or upload a .txt file instead.",
+        );
+        return;
+      }
+      const found = extractSkillsFromText(text);
+      const merged = [...profile.skills];
+      for (const s of found) {
+        if (merged.length >= MAX_SKILLS) break;
+        if (!merged.some(m => m.toLowerCase() === s.toLowerCase())) merged.push(s);
+      }
+      if (merged.length !== profile.skills.length) await persist({ skills: merged });
+      await setCv(user.id, text, {
+        fileName: file.name ?? 'CV',
+        uploadedAt: new Date().toISOString(),
+        skillsFound: found.length,
+      });
+      setCvMeta({ fileName: file.name ?? 'CV', uploadedAt: new Date().toISOString(), skillsFound: found.length });
+      showMessage(
+        'CV uploaded',
+        found.length > 0
+          ? `Found ${found.length} skill${found.length === 1 ? '' : 's'} in your CV. Job cards will now show how well each one matches.`
+          : "We read your CV, but didn't recognise any skills from our job list. You can still add skills manually above.",
+      );
+    } catch {
+      showMessage('Upload failed', "Something went wrong reading that file. PDF and plain text (.txt) are supported.");
+    } finally {
+      setUploadingCv(false);
+    }
+  };
+
+  const removeCv = () => {
+    if (!user) return;
+    confirmAction('Remove CV', 'This removes the stored CV text from this device. Your skills list stays as-is.', 'Remove', () => {
+      clearCv(user.id);
+      setCvMeta(null);
+    });
   };
 
   const confirmSignOut = () => {
@@ -227,6 +295,42 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           )}
         </View>
+      </View>
+
+      {/* Resume / CV */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Resume</Text>
+        <Text style={styles.sectionSub}>
+          Upload a CV (PDF or .txt) and job cards will show how well each one matches your skills.
+        </Text>
+        {cvMeta && (
+          <View style={styles.cvRow}>
+            <Ionicons name="document-text-outline" size={18} color={colors.primary} style={{ marginRight: 12 }} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.prefLabel} numberOfLines={1}>{cvMeta.fileName}</Text>
+              <Text style={styles.cvSub}>{cvMeta.skillsFound} skill{cvMeta.skillsFound === 1 ? '' : 's'} found</Text>
+            </View>
+            <TouchableOpacity onPress={removeCv} hitSlop={12} accessibilityRole="button" accessibilityLabel="Remove CV">
+              <Ionicons name="trash-outline" size={18} color={colors.danger} />
+            </TouchableOpacity>
+          </View>
+        )}
+        <TouchableOpacity
+          style={styles.uploadBtn}
+          onPress={uploadCv}
+          disabled={uploadingCv}
+          accessibilityRole="button"
+          accessibilityLabel={cvMeta ? 'Replace CV' : 'Upload CV'}
+        >
+          {uploadingCv ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <>
+              <Ionicons name="cloud-upload-outline" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+              <Text style={styles.uploadBtnText}>{cvMeta ? 'Replace CV' : 'Upload CV'}</Text>
+            </>
+          )}
+        </TouchableOpacity>
       </View>
 
       {/* Job sources */}
@@ -363,6 +467,13 @@ const styles = StyleSheet.create({
   addText: { fontSize: 13, fontFamily: font.w600, color: colors.primary },
   addSkillRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: 20, paddingHorizontal: 13, paddingVertical: 4, borderWidth: 1.5, borderColor: colors.primaryTint },
   addSkillInput: { fontSize: 13, fontFamily: font.w400, color: colors.text, minWidth: 90, paddingVertical: 4 },
+  cvRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
+  cvSub: { fontSize: 12, fontFamily: font.w400, color: colors.muted, marginTop: 2 },
+  uploadBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1.5, borderColor: colors.primary, borderRadius: 12, paddingVertical: 13, minHeight: 44,
+  },
+  uploadBtnText: { fontSize: 14, fontFamily: font.w700, color: colors.primary },
   sourceRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginBottom: 8 },
   sourceIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   sourceName: { flex: 1, fontSize: 14, fontFamily: font.w600, color: colors.text },
