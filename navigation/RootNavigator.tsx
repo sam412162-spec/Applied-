@@ -6,7 +6,7 @@ import SignUpScreen from '../screens/auth/SignUpScreen';
 import TabNavigator from './TabNavigator';
 
 export default function RootNavigator() {
-  const { session, loading } = useAuth();
+  const { user, loading } = useAuth();
   const [screen, setScreen] = useState<'signin' | 'signup'>('signin');
 
   if (loading) {
@@ -17,7 +17,7 @@ export default function RootNavigator() {
     );
   }
 
-  if (!session) {
+  if (!user) {
     if (screen === 'signup') {
       return <SignUpScreen onGoSignIn={() => setScreen('signin')} />;
     }

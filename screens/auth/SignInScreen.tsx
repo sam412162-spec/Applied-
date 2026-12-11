@@ -17,7 +17,7 @@ interface Props {
 }
 
 export default function SignInScreen({ onGoSignUp }: Props) {
-  const { signIn } = useAuth();
+  const { signIn, continueAsGuest } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -106,6 +106,24 @@ export default function SignInScreen({ onGoSignUp }: Props) {
             <Text style={styles.footerLink}>Sign up</Text>
           </TouchableOpacity>
         </View>
+
+        <View style={styles.dividerRow}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>or</Text>
+          <View style={styles.dividerLine} />
+        </View>
+
+        <TouchableOpacity
+          style={styles.guestBtn}
+          onPress={() => continueAsGuest()}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityHint="Skip sign-in and try the app with local test data only, no account needed"
+        >
+          <Ionicons name="flask-outline" size={18} color="#111" style={{ marginRight: 8 }} />
+          <Text style={styles.guestBtnText}>Continue as Guest (test mode)</Text>
+        </TouchableOpacity>
+        <Text style={styles.guestHint}>No account needed — your test data stays on this device only.</Text>
       </View>
     </KeyboardAvoidingView>
   );
@@ -146,4 +164,13 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', justifyContent: 'center' },
   footerText: { fontSize: 14, color: '#888' },
   footerLink: { fontSize: 14, fontWeight: '700', color: '#111' },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 24, marginBottom: 16 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: '#e2e8f0' },
+  dividerText: { fontSize: 12, color: '#999', marginHorizontal: 10, fontWeight: '600' },
+  guestBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1.5, borderColor: '#111', borderRadius: 14, paddingVertical: 13,
+  },
+  guestBtnText: { fontSize: 14, fontWeight: '700', color: '#111' },
+  guestHint: { fontSize: 11, color: '#999', textAlign: 'center', marginTop: 8 },
 });

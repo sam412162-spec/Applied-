@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useJobs } from '../context/JobsContext';
 import { useSaved } from '../context/SavedContext';
+import { guestFetchProfile, guestUpdateProfile } from '../lib/guestStore';
 import { fetchProfile, Profile, updateProfile } from '../lib/profile';
 import { confirmAction, showMessage } from '../utils/dialog';
 import { initialOf } from '../utils/jobs';
@@ -47,7 +48,7 @@ function defaultProfile(userId: string, fallbackName?: string): Profile {
 }
 
 export default function ProfileScreen() {
-  const { user, signOut } = useAuth();
+  const { user, isGuest, signOut } = useAuth();
   const { savedIds, appliedIds } = useSaved();
   const { jobs } = useJobs();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -63,18 +64,19 @@ export default function ProfileScreen() {
       setLoading(false);
       return;
     }
-    fetchProfile(user.id)
+    const load = isGuest ? guestFetchProfile(user.id) : fetchProfile(user.id);
+    load
       .then(p => { if (!cancelled) setProfile(p ?? defaultProfile(user.id, user.user_metadata?.full_name)); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [user?.id]);
+  }, [user?.id, isGuest]);
 
   const persist = async (updates: Partial<Profile>) => {
     if (!user || !profile) return;
     const previous = profile;
     setProfile({ ...profile, ...updates });
     try {
-      await updateProfile(user.id, updates);
+      await (isGuest ? guestUpdateProfile(user.id, updates) : updateProfile(user.id, updates));
     } catch {
       setProfile(previous);
       showMessage('Update failed', 'Could not save your changes. Please try again.');

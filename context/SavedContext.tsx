@@ -1,6 +1,13 @@
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import {
+  guestFetchAppliedJobIds,
+  guestFetchSavedJobIds,
+  guestMarkApplied,
+  guestSaveJob,
+  guestUnsaveJob,
+} from '../lib/guestStore';
+import {
   fetchAppliedJobIds,
   fetchSavedJobIds,
   markJobApplied,
@@ -22,7 +29,10 @@ interface SavedContextType {
 const SavedContext = createContext<SavedContextType | null>(null);
 
 export function SavedProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
+  const backend = isGuest
+    ? { fetchSavedJobIds: guestFetchSavedJobIds, fetchAppliedJobIds: guestFetchAppliedJobIds, saveJob: guestSaveJob, unsaveJob: guestUnsaveJob, markJobApplied: guestMarkApplied }
+    : { fetchSavedJobIds, fetchAppliedJobIds, saveJob, unsaveJob, markJobApplied };
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [appliedIds, setAppliedIds] = useState<Set<string>>(new Set());
   // Mirror of savedIds that is always current, plus jobs with a request in flight.
@@ -41,14 +51,14 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     setSaved(new Set());
     setAppliedIds(new Set());
     if (!user) return;
-    fetchSavedJobIds(user.id)
+    backend.fetchSavedJobIds(user.id)
       .then(ids => { if (!cancelled) setSaved(new Set(ids)); })
       .catch(() => {});
-    fetchAppliedJobIds(user.id)
+    backend.fetchAppliedJobIds(user.id)
       .then(ids => { if (!cancelled) setAppliedIds(new Set(ids)); })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [user?.id]);
+  }, [user?.id, isGuest]);
 
   const toggleSaved = async (jobId: string) => {
     if (!user || pending.current.has(jobId)) return;
@@ -58,7 +68,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     wasSaved ? optimistic.delete(jobId) : optimistic.add(jobId);
     setSaved(optimistic);
     try {
-      wasSaved ? await unsaveJob(user.id, jobId) : await saveJob(user.id, jobId);
+      wasSaved ? await backend.unsaveJob(user.id, jobId) : await backend.saveJob(user.id, jobId);
     } catch {
       const rollback = new Set(savedRef.current);
       wasSaved ? rollback.add(jobId) : rollback.delete(jobId);
@@ -83,7 +93,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     if (appliedIds.has(jobId)) return;
     setAppliedIds(prev => new Set(prev).add(jobId));
     try {
-      await markJobApplied(user.id, jobId);
+      await backend.markJobApplied(user.id, jobId);
     } catch {
       setAppliedIds(prev => {
         const next = new Set(prev);
