@@ -170,7 +170,7 @@ export default function HomeScreen() {
         ListHeaderComponent={
           jobs.length > 0 ? (
             <Text style={styles.sampleNote}>Test build: these are sample listings, not live jobs.</Text>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           <View>

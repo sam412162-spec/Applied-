@@ -31,6 +31,16 @@
         "projectId": "1553a046-634b-45b5-8dc9-9ea66b8d5462"
       }
     },
-    "owner": "hlahla"
+    "owner": "hlahla",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/1553a046-634b-45b5-8dc9-9ea66b8d5462"
+    },
+    "plugins": [
+      "expo-status-bar",
+      "expo-font"
+    ]
   }
 }

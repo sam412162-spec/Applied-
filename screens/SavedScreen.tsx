@@ -36,7 +36,7 @@ export default function SavedScreen() {
         ListHeaderComponent={
           savedJobs.length > 0 && !loading && !error
             ? <Text style={styles.sectionLabel}>{plural(savedJobs.length, 'saved job')}</Text>
-            : null
+            : undefined
         }
         ListEmptyComponent={
           <ListState
