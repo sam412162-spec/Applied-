@@ -33,7 +33,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test utils/"
+    "test": "node --experimental-strip-types --test utils/*.test.ts"
   },
   "private": true
 }
