@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import ExternalSearchPanel from '../components/ExternalSearchPanel';
 import JobCard from '../components/JobCard';
 import ListState from '../components/ListState';
 import { useCv } from '../context/CvContext';
@@ -201,6 +202,8 @@ export default function SearchScreen() {
         </View>
       </View>
 
+      <ExternalSearchPanel query={debounced || query} location={location || (mode === 'live' ? '' : '')} />
+
       {!loading && !error && (
         <Text style={styles.resultCount}>
           {plural(results.length, 'result')}
@@ -256,7 +259,8 @@ export default function SearchScreen() {
         keyExtractor={item => item.id}
         renderItem={({ item }) => <JobCard job={item} match={matches.get(item.id)} />}
         ListHeaderComponent={header}
-        ListFooterComponent={footer}        contentContainerStyle={styles.list}
+        ListFooterComponent={footer}
+        contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"

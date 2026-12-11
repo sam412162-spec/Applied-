@@ -14,6 +14,7 @@ import { AuthProvider } from './context/AuthContext';
 import { JobsProvider } from './context/JobsContext';
 import { SavedProvider } from './context/SavedContext';
 import { CvProvider } from './context/CvContext';
+import { LeadsProvider } from './context/LeadsContext';
 import RootNavigator from './navigation/RootNavigator';
 import { colors } from './theme';
 
@@ -41,10 +42,12 @@ export default function App() {
         <JobsProvider>
           <SavedProvider>
             <CvProvider>
-              <NavigationContainer>
-                <StatusBar style="dark" />
-                <RootNavigator />
-              </NavigationContainer>
+              <LeadsProvider>
+                <NavigationContainer>
+                  <StatusBar style="dark" />
+                  <RootNavigator />
+                </NavigationContainer>
+              </LeadsProvider>
             </CvProvider>
           </SavedProvider>
         </JobsProvider>
