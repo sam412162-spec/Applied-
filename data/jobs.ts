@@ -1,4 +1,4 @@
-export type Platform = 'Indeed' | 'LinkedIn' | 'Google Jobs' | 'Glassdoor' | 'Twitter/X' | 'Reddit' | 'Website' | 'Public Board';
+export type Platform = 'Indeed' | 'LinkedIn' | 'Google Jobs' | 'Glassdoor' | 'Twitter/X' | 'Reddit' | 'Website' | 'Public Board' | 'Jobicy';
 export type JobType = 'Full-time' | 'Part-time' | 'Contract' | 'Freelance' | 'Internship' | 'Remote';
 export type ExperienceLevel = 'Entry' | 'Mid' | 'Senior' | 'Lead' | 'Executive';
 
@@ -18,6 +18,12 @@ export interface Job {
   url: string;
   postedAt: string;
   logo: string;
+  /** Company logo image, when the source provides one. */
+  logoUrl?: string;
+  /** Where a live listing came from, credited on the card. */
+  source?: { name: string; url: string };
+  /** Plain text of the full description, used for CV matching. */
+  fullText?: string;
   saved?: boolean;
   applied?: boolean;
 }
@@ -31,6 +37,7 @@ export const PLATFORM_COLORS: Record<Platform, string> = {
   'Reddit': '#ff4500',
   'Website': '#7c3aed',
   'Public Board': '#f59e0b',
+  'Jobicy': '#0B6B57',
 };
 
 export const PLATFORM_ICONS: Record<Platform, string> = {
@@ -42,6 +49,7 @@ export const PLATFORM_ICONS: Record<Platform, string> = {
   'Reddit': 'logo-reddit',
   'Website': 'globe-outline',
   'Public Board': 'clipboard-outline',
+  'Jobicy': 'globe-outline',
 };
 
 export const JOB_TYPE_COLORS: Record<JobType, string> = {
@@ -150,7 +158,7 @@ export const MOCK_JOBS: Job[] = [
   {
     id: '6',
     platform: 'Glassdoor',
-    title: 'Product Manager — EdTech',
+    title: 'Product Manager, EdTech',
     company: 'EduTech Africa',
     location: 'Pretoria, SA',
     remote: false,
@@ -219,7 +227,7 @@ export const MOCK_JOBS: Job[] = [
     id: '10',
     platform: 'Public Board',
     title: 'Graduate Internship Programme',
-    company: 'SA Government Dept. of Labour',
+    company: 'Government Department',
     location: 'Nationwide, SA',
     remote: false,
     jobType: 'Internship',

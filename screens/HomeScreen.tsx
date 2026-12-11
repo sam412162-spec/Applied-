@@ -9,55 +9,81 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import BrandMark from '../components/BrandMark';
 import JobCard from '../components/JobCard';
-import { ALL_JOB_TYPES, ALL_PLATFORMS, JobType, MOCK_JOBS, Platform, PLATFORM_COLORS } from '../data/jobs';
+import ListState from '../components/ListState';
+import { useAuth } from '../context/AuthContext';
+import { useCv } from '../context/CvContext';
+import { useJobs } from '../context/JobsContext';
+import { ALL_JOB_TYPES, ALL_PLATFORMS, JobType, Platform } from '../data/jobs';
+import { matchJob } from '../utils/cvMatch';
+import { filterJobs, greetingFor, initialOf, plural } from '../utils/jobs';
+import { colors, font } from '../theme';
+
+const PILL_HIT = { top: 8, bottom: 8, left: 2, right: 2 };
 
 export default function HomeScreen() {
+  const { user } = useAuth();
+  const { jobs, loading, error, reload } = useJobs();
+  const { cv } = useCv();
   const [search, setSearch] = useState('');
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
   const [selectedType, setSelectedType] = useState<JobType | null>(null);
   const [remoteOnly, setRemoteOnly] = useState(false);
 
-  const filtered = useMemo(() => {
-    const q = search.toLowerCase();
-    return MOCK_JOBS.filter(job => {
-      if (selectedPlatform && job.platform !== selectedPlatform) return false;
-      if (selectedType && job.jobType !== selectedType) return false;
-      if (remoteOnly && !job.remote) return false;
-      if (q && !job.title.toLowerCase().includes(q) &&
-          !job.company.toLowerCase().includes(q) &&
-          !job.tags.some(t => t.toLowerCase().includes(q))) return false;
-      return true;
-    });
-  }, [search, selectedPlatform, selectedType, remoteOnly]);
+  const filtered = useMemo(
+    () => filterJobs(jobs, { query: search, platform: selectedPlatform, jobType: selectedType, remoteOnly }),
+    [jobs, search, selectedPlatform, selectedType, remoteOnly],
+  );
+
+  const matches = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof matchJob>>();
+    if (cv?.skills.length) for (const j of filtered) map.set(j.id, matchJob(cv.skills, j));
+    return map;
+  }, [cv, filtered]);
+
+  const hasFilters = !!(search || selectedPlatform || selectedType || remoteOnly);
+  const clearFilters = () => {
+    setSearch('');
+    setSelectedPlatform(null);
+    setSelectedType(null);
+    setRemoteOnly(false);
+  };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>Good morning 👋</Text>
-          <Text style={styles.title}>Find your next role</Text>
+        <View style={styles.brand}>
+          <BrandMark size={36} />
+          <Text style={styles.brandName}>Applied</Text>
         </View>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>A</Text>
+        <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text style={styles.avatarText}>{initialOf(user?.user_metadata?.full_name ?? user?.email)}</Text>
         </View>
+      </View>
+      <View style={styles.titleBlock}>
+        <Text style={styles.greeting}>{greetingFor(new Date().getHours())}</Text>
+        <Text style={styles.title} accessibilityRole="header">Find your next role</Text>
       </View>
 
       {/* Search */}
       <View style={styles.searchRow}>
-        <Ionicons name="search-outline" size={18} color="#888" style={{ marginRight: 8 }} />
+        <Ionicons name="search-outline" size={18} color={colors.placeholder} style={{ marginRight: 8 }} />
         <TextInput
           style={styles.searchInput}
           placeholder="Job title, company, skill..."
-          placeholderTextColor="#aaa"
+          placeholderTextColor={colors.placeholder}
           value={search}
           onChangeText={setSearch}
           returnKeyType="search"
+          accessibilityLabel="Search jobs"
+          autoCorrect={false}
         />
         {search.length > 0 && (
-          <TouchableOpacity onPress={() => setSearch('')} hitSlop={8}>
-            <Ionicons name="close-circle" size={18} color="#bbb" />
+          <TouchableOpacity onPress={() => setSearch('')} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear search">
+            <Ionicons name="close-circle" size={18} color={colors.placeholder} />
           </TouchableOpacity>
         )}
       </View>
@@ -67,11 +93,15 @@ export default function HomeScreen() {
         <TouchableOpacity
           style={[styles.remoteToggle, remoteOnly && styles.remoteToggleOn]}
           onPress={() => setRemoteOnly(v => !v)}
+          hitSlop={PILL_HIT}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: remoteOnly }}
+          accessibilityLabel="Remote only"
         >
-          <Ionicons name="wifi-outline" size={14} color={remoteOnly ? '#fff' : '#16a34a'} />
+          <Ionicons name="wifi-outline" size={14} color={remoteOnly ? '#fff' : colors.successText} />
           <Text style={[styles.remoteToggleText, remoteOnly && { color: '#fff' }]}>Remote only</Text>
         </TouchableOpacity>
-        <Text style={styles.resultsCount}>{filtered.length} job{filtered.length !== 1 ? 's' : ''}</Text>
+        {!loading && !error && <Text style={styles.resultsCount}>{plural(filtered.length, 'job')}</Text>}
       </View>
 
       {/* Platform filter */}
@@ -84,17 +114,22 @@ export default function HomeScreen() {
         <TouchableOpacity
           style={[styles.pill, !selectedPlatform && styles.pillActive]}
           onPress={() => setSelectedPlatform(null)}
+          hitSlop={PILL_HIT}
+          accessibilityRole="button"
+          accessibilityState={{ selected: !selectedPlatform }}
         >
           <Text style={[styles.pillText, !selectedPlatform && styles.pillTextActive]}>All Platforms</Text>
         </TouchableOpacity>
         {ALL_PLATFORMS.map(p => {
           const active = selectedPlatform === p;
-          const c = PLATFORM_COLORS[p];
           return (
             <TouchableOpacity
               key={p}
-              style={[styles.pill, active && { backgroundColor: c, borderColor: c }]}
+              style={[styles.pill, active && styles.pillActive]}
               onPress={() => setSelectedPlatform(active ? null : p)}
+              hitSlop={PILL_HIT}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
             >
               <Text style={[styles.pillText, active && styles.pillTextActive]}>{p}</Text>
             </TouchableOpacity>
@@ -112,6 +147,9 @@ export default function HomeScreen() {
         <TouchableOpacity
           style={[styles.pill, !selectedType && styles.pillActive]}
           onPress={() => setSelectedType(null)}
+          hitSlop={PILL_HIT}
+          accessibilityRole="button"
+          accessibilityState={{ selected: !selectedType }}
         >
           <Text style={[styles.pillText, !selectedType && styles.pillTextActive]}>All Types</Text>
         </TouchableOpacity>
@@ -122,6 +160,9 @@ export default function HomeScreen() {
               key={t}
               style={[styles.pill, active && styles.pillActive]}
               onPress={() => setSelectedType(active ? null : t)}
+              hitSlop={PILL_HIT}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
             >
               <Text style={[styles.pillText, active && styles.pillTextActive]}>{t}</Text>
             </TouchableOpacity>
@@ -131,58 +172,82 @@ export default function HomeScreen() {
 
       {/* Job list */}
       <FlatList
-        data={filtered}
+        data={loading || error ? [] : filtered}
         keyExtractor={item => item.id}
-        renderItem={({ item }) => <JobCard job={item} />}
+        renderItem={({ item }) => <JobCard job={item} match={matches.get(item.id)} />}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        refreshing={false}
+        onRefresh={reload}
+        ListHeaderComponent={
+          jobs.length > 0 ? (
+            <Text style={styles.sampleNote}>Test build: these are sample listings, not live jobs.</Text>
+          ) : undefined
+        }
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={styles.emptyIcon}>🔍</Text>
-            <Text style={styles.emptyTitle}>No jobs found</Text>
-            <Text style={styles.emptySubtitle}>Try adjusting your filters</Text>
+          <View>
+            <ListState
+              loading={loading}
+              error={error}
+              onRetry={reload}
+              emptyIcon="🔍"
+              emptyTitle={jobs.length === 0 ? 'No jobs yet' : 'No jobs found'}
+              emptySubtitle={jobs.length === 0 ? 'Pull down to refresh.' : 'Try adjusting your filters.'}
+            />
+            {hasFilters && jobs.length > 0 && !loading && !error && (
+              <TouchableOpacity style={styles.clearBtn} onPress={clearFilters} accessibilityRole="button">
+                <Text style={styles.clearText}>Clear filters</Text>
+              </TouchableOpacity>
+            )}
           </View>
         }
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f4f6fb',
+    backgroundColor: colors.bg,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 8,
+    paddingTop: 12,
   },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandName: { fontSize: 20, fontFamily: font.w800, color: colors.text, letterSpacing: -0.2 },
+  titleBlock: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 4 },
   greeting: {
-    fontSize: 13,
-    color: '#888',
-    marginBottom: 2,
+    fontSize: 14, fontFamily: font.w600,
+    color: colors.primary,
+    marginBottom: 4,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#111',
-    letterSpacing: -0.5,
+    fontSize: 30,
+    lineHeight: 34,
+    fontFamily: font.w800,
+    color: colors.text,
+    letterSpacing: -0.6,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#111',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    color: '#fff',
-    fontWeight: '700',
+    color: colors.text,
+    fontFamily: font.w700,
     fontSize: 16,
   },
   searchRow: {
@@ -190,20 +255,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginHorizontal: 20,
     marginVertical: 12,
-    backgroundColor: '#fff',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
-    color: '#222',
+    fontSize: 14, fontFamily: font.w400,
+    color: colors.text,
   },
   remoteRow: {
     flexDirection: 'row',
@@ -217,27 +279,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     borderWidth: 1.5,
-    borderColor: '#16a34a',
+    borderColor: colors.successText,
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 5,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   remoteToggleOn: {
-    backgroundColor: '#16a34a',
-    borderColor: '#16a34a',
+    backgroundColor: colors.successText,
+    borderColor: colors.successText,
   },
   remoteToggleText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#16a34a',
+    fontFamily: font.w600,
+    color: colors.successText,
   },
   resultsCount: {
-    fontSize: 12,
-    color: '#aaa',
+    fontSize: 12, fontFamily: font.w400,
+    color: colors.muted,
   },
   pillScroll: {
-    maxHeight: 42,
+    height: 48,
+    flexGrow: 0,
+    flexShrink: 0,
   },
   pillContent: {
     paddingHorizontal: 20,
@@ -245,21 +309,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   pill: {
-    borderWidth: 1.5,
-    borderColor: '#e2e8f0',
-    borderRadius: 20,
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: colors.surface,
   },
   pillActive: {
-    backgroundColor: '#111',
-    borderColor: '#111',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   pillText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#64748b',
+    fontFamily: font.w600,
+    color: colors.muted,
   },
   pillTextActive: {
     color: '#fff',
@@ -267,24 +331,27 @@ const styles = StyleSheet.create({
   list: {
     padding: 20,
     paddingTop: 12,
-    paddingBottom: 40,
+    paddingBottom: 110,
   },
-  empty: {
-    alignItems: 'center',
-    paddingTop: 60,
-  },
-  emptyIcon: {
-    fontSize: 44,
+  sampleNote: {
+    fontSize: 12, fontFamily: font.w400,
+    color: colors.draftText,
+    backgroundColor: colors.draftBg,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     marginBottom: 12,
   },
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#333',
-    marginBottom: 4,
+  clearBtn: {
+    alignSelf: 'center',
+    marginTop: 16,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  emptySubtitle: {
-    fontSize: 14,
-    color: '#aaa',
-  },
+  clearText: { fontFamily: font.w700, color: colors.primary },
 });
