@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import CvCard from '../components/CvCard';
 import { useAuth } from '../context/AuthContext';
 import { useJobs } from '../context/JobsContext';
 import { useSaved } from '../context/SavedContext';
@@ -180,6 +181,11 @@ export default function ProfileScreen() {
           <Text style={[styles.statNum, { color: colors.successText }]}>{appliedIds.size}</Text>
           <Text style={styles.statLabel}>Applied</Text>
         </View>
+      </View>
+
+      {/* CV: read on the device, used to match live jobs */}
+      <View style={styles.section}>
+        <CvCard />
       </View>
 
       {/* Skills */}

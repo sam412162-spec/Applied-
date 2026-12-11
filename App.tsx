@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './context/AuthContext';
 import { JobsProvider } from './context/JobsContext';
 import { SavedProvider } from './context/SavedContext';
+import { CvProvider } from './context/CvContext';
 import RootNavigator from './navigation/RootNavigator';
 import { colors } from './theme';
 
@@ -39,10 +40,12 @@ export default function App() {
       <AuthProvider>
         <JobsProvider>
           <SavedProvider>
-            <NavigationContainer>
-              <StatusBar style="dark" />
-              <RootNavigator />
-            </NavigationContainer>
+            <CvProvider>
+              <NavigationContainer>
+                <StatusBar style="dark" />
+                <RootNavigator />
+              </NavigationContainer>
+            </CvProvider>
           </SavedProvider>
         </JobsProvider>
       </AuthProvider>

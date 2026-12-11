@@ -1,18 +1,30 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useState } from 'react';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Job, JOB_TYPE_COLORS, PLATFORM_COLORS, PLATFORM_ICONS } from '../data/jobs';
 import { useSaved } from '../context/SavedContext';
+import type { JobMatch } from '../utils/cvMatch';
 import { colors, font } from '../theme';
 
 const FALLBACK_COLOR = colors.muted;
 
-export default function JobCard({ job }: { job: Job }) {
+function matchColors(score: number) {
+  if (score >= 70) return { bg: colors.successBg, fg: colors.successText };
+  if (score >= 40) return { bg: colors.primaryTint, fg: colors.primary };
+  return { bg: colors.bg, fg: colors.muted };
+}
+
+export default function JobCard({ job, match }: { job: Job; match?: JobMatch | null }) {
   const { isSaved, isApplied, toggleSaved, applyToJob } = useSaved();
+  const [logoFailed, setLogoFailed] = useState(false);
   const color = PLATFORM_COLORS[job.platform] ?? FALLBACK_COLOR;
   const icon = (PLATFORM_ICONS[job.platform] ?? 'briefcase') as any;
   const typeColor = JOB_TYPE_COLORS[job.jobType] ?? FALLBACK_COLOR;
   const saved = isSaved(job.id);
   const applied = isApplied(job.id);
+  // Live listings aren't stored anywhere yet, so they can't be saved for later.
+  const canSave = !job.source;
+  const mc = match ? matchColors(match.score) : null;
 
   return (
     <View style={styles.card}>
@@ -24,7 +36,7 @@ export default function JobCard({ job }: { job: Job }) {
         </View>
         <View style={styles.topRight}>
           {!!job.postedAt && <Text style={styles.postedAt}>{job.postedAt}</Text>}
-          <TouchableOpacity
+          {canSave && <TouchableOpacity
             onPress={() => toggleSaved(job.id)}
             hitSlop={12}
             accessibilityRole="button"
@@ -36,14 +48,18 @@ export default function JobCard({ job }: { job: Job }) {
               size={22}
               color={saved ? colors.primary : colors.placeholder}
             />
-          </TouchableOpacity>
+          </TouchableOpacity>}
         </View>
       </View>
 
       {/* Company logo + title */}
       <View style={styles.bodyRow}>
         <View style={styles.logoCircle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text style={styles.logoEmoji}>{job.logo}</Text>
+          {job.logoUrl && !logoFailed ? (
+            <Image source={{ uri: job.logoUrl }} style={styles.logoImage} onError={() => setLogoFailed(true)} />
+          ) : (
+            <Text style={styles.logoEmoji}>{job.logo}</Text>
+          )}
         </View>
         <View style={styles.titleBlock}>
           <Text style={styles.title} numberOfLines={2}>{job.title}</Text>
@@ -66,6 +82,19 @@ export default function JobCard({ job }: { job: Job }) {
           </View>
         )}
       </View>
+
+      {/* CV match */}
+      {match && mc && match.score > 0 && (
+        <View style={[styles.matchBox, { backgroundColor: mc.bg }]} accessibilityLabel={`${match.score} percent match with your CV`}>
+          <Text style={[styles.matchScore, { color: mc.fg }]}>{match.score}% match</Text>
+          {match.matched.length > 0 && (
+            <Text style={styles.matchLine} numberOfLines={1}>You have: {match.matched.slice(0, 5).join(', ')}</Text>
+          )}
+          {match.missing.length > 0 && (
+            <Text style={styles.matchLine} numberOfLines={1}>Not in your CV: {match.missing.slice(0, 3).join(', ')}</Text>
+          )}
+        </View>
+      )}
 
       {/* Description */}
       <Text style={styles.description} numberOfLines={2}>{job.description}</Text>
@@ -98,6 +127,11 @@ export default function JobCard({ job }: { job: Job }) {
         <Ionicons name={applied ? 'checkmark-circle' : 'send'} size={15} color="#fff" />
         <Text style={styles.applyText}>{applied ? 'Applied' : 'Apply Now'}</Text>
       </TouchableOpacity>
+
+      {/* Source credit: required by Jobicy's terms, and honest about where the listing lives. */}
+      {job.source && (
+        <Text style={styles.sourceCredit}>Listing via {job.source.name}. Apply opens the original ad.</Text>
+      )}
     </View>
   );
 }
@@ -258,4 +292,9 @@ const styles = StyleSheet.create({
     fontFamily: font.w700,
     color: '#fff',
   },
+  logoImage: { width: 46, height: 46, borderRadius: 12 },
+  matchBox: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 10, gap: 2 },
+  matchScore: { fontSize: 13, fontFamily: font.w800 },
+  matchLine: { fontSize: 12, fontFamily: font.w400, color: colors.text },
+  sourceCredit: { fontSize: 11, fontFamily: font.w400, color: colors.muted, textAlign: 'center', marginTop: 8 },
 });

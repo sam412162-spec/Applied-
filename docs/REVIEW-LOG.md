@@ -112,3 +112,13 @@ Does not ship. Open high items: backend down, signed-in flows untested, no priva
 Persistent Expo Go link (latest update on `preview`, works with the laptop off):
 `exp://u.expo.dev/1553a046-634b-45b5-8dc9-9ea66b8d5462?runtime-version=exposdk%3A58.0.0&channel-name=preview`
 Publish a new version: `npx eas-cli update --channel preview --message "..." --environment preview`
+
+## 2026-12-11: Live job search and CV matching
+
+- **Source choice.** Remotive's free feed ignores the search term (every query returned the same 13 jobs), so it was dropped. Jobicy (`https://jobicy.com/api/jobs`, no key) handles keyword, level and region filters. Its terms: credit Jobicy with a link, and Apply must open the original ad. Both done (card credit line plus a footer link). Results are cached in memory for 30 minutes.
+- **Limit, stated plainly in the app.** Jobicy lists remote jobs only, mostly open to set regions (USA, Europe). It has no South Africa filter. Adzuna (real SA listings) is still to come and needs a key plus a small server to hide it.
+- **CV reading is on the device.** PDF (including Word and Chrome exports) and .docx are parsed in JavaScript. Only the file name and the skills found are stored (AsyncStorage, per user). The file and its full text are never kept or uploaded, so no new POPIA processing beyond the device.
+- **Scanned PDFs have no text.** The app says so and offers "Paste text" instead.
+- **Live jobs can't be saved yet.** Saved jobs are looked up from the sample list by ID, so the bookmark is hidden on live cards rather than saving something that would then vanish.
+- **Bugs caught by tests before shipping.** "Node.js" counted as JavaScript (".js" matched). List items in job ads got blank lines between them. Every job scored 100% until the score was capped at 10 skills per ad.
+- **Verified.** 29/29 tests (including real Word and Chrome PDFs and a real Jobicy response), tsc, expo-doctor 20/20, and a browser run: guest sign-in, live "sales" search (HTTP 200), CV upload through the real file picker (16 skills found), results ranked by match, no console errors. Not yet tried on a physical phone.
