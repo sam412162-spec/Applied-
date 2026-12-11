@@ -23,7 +23,7 @@ export default function TabNavigator() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarShowLabel: true,
-        tabBarActiveTintColor: '#111',
+        tabBarActiveTintColor: '#0B6B57',
         // #6b7280 on white is 4.8:1. The old #aaa was 2.3:1.
         tabBarInactiveTintColor: '#6b7280',
         // No fixed height or bottom padding: let React Navigation add the

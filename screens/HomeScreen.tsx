@@ -93,7 +93,7 @@ export default function HomeScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={styles.pillScroll}
+        style={styles.pillRow}
         contentContainerStyle={styles.pillContent}
       >
         <TouchableOpacity
@@ -127,7 +127,7 @@ export default function HomeScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={[styles.pillScroll, { marginTop: 4 }]}
+        style={[styles.pillRow, styles.pillRowSecond]}
         contentContainerStyle={styles.pillContent}
       >
         <TouchableOpacity
@@ -197,7 +197,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f4f6fb',
+    backgroundColor: '#F4F6F8',
   },
   header: {
     flexDirection: 'row',
@@ -209,20 +209,20 @@ const styles = StyleSheet.create({
   },
   greeting: {
     fontSize: 13,
-    color: '#555',
+    color: '#475467',
     marginBottom: 2,
   },
   title: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#111',
+    color: '#101828',
     letterSpacing: -0.5,
   },
   avatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#111',
+    backgroundColor: '#0B6B57',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -282,30 +282,38 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#555',
   },
-  pillScroll: {
-    maxHeight: 42,
+  pillRow: {
+    height: 44,
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  pillRowSecond: {
+    marginTop: 10,
   },
   pillContent: {
     paddingHorizontal: 20,
-    gap: 7,
+    gap: 8,
     alignItems: 'center',
+    minHeight: 44,
   },
   pill: {
     borderWidth: 1.5,
-    borderColor: '#e2e8f0',
-    borderRadius: 20,
-    paddingHorizontal: 13,
-    paddingVertical: 6,
+    borderColor: '#E4E7EC',
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    minHeight: 36,
+    justifyContent: 'center',
     backgroundColor: '#fff',
   },
   pillActive: {
-    backgroundColor: '#111',
-    borderColor: '#111',
+    backgroundColor: '#0B6B57',
+    borderColor: '#0B6B57',
   },
   pillText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#475569',
+    color: '#475467',
   },
   pillTextActive: {
     color: '#fff',
@@ -331,9 +339,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#111',
+    borderColor: '#0B6B57',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  clearText: { fontWeight: '700', color: '#111' },
+  clearText: { fontWeight: '700', color: '#0B6B57' },
 });

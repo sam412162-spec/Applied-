@@ -54,11 +54,11 @@ export default function SavedScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6fb' },
+  container: { flex: 1, backgroundColor: '#F4F6F8' },
   heading: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#111',
+    color: '#101828',
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 16,

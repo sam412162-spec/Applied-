@@ -14,7 +14,7 @@ export default function ListState({ loading, error, onRetry, emptyIcon, emptyTit
   if (loading) {
     return (
       <View style={styles.box} accessibilityLabel="Loading jobs">
-        <ActivityIndicator color="#111" />
+        <ActivityIndicator color="#0B6B57" />
       </View>
     );
   }
@@ -42,14 +42,14 @@ export default function ListState({ loading, error, onRetry, emptyIcon, emptyTit
 const styles = StyleSheet.create({
   box: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 },
   icon: { fontSize: 44, marginBottom: 12 },
-  title: { fontSize: 17, fontWeight: '700', color: '#111', marginBottom: 6, textAlign: 'center' },
+  title: { fontSize: 17, fontWeight: '700', color: '#101828', marginBottom: 6, textAlign: 'center' },
   sub: { fontSize: 14, color: '#555', textAlign: 'center', lineHeight: 20 },
   retry: {
     marginTop: 16,
     minHeight: 44,
     paddingHorizontal: 22,
     borderRadius: 12,
-    backgroundColor: '#111',
+    backgroundColor: '#0B6B57',
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -131,7 +131,7 @@ export default function ProfileScreen() {
   if (loading || !profile) {
     return (
       <View style={[styles.container, styles.centered]} accessibilityLabel="Loading profile">
-        <ActivityIndicator color="#111" />
+        <ActivityIndicator color="#0B6B57" />
       </View>
     );
   }
@@ -318,7 +318,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6fb' },
+  container: { flex: 1, backgroundColor: '#F4F6F8' },
   centered: { alignItems: 'center', justifyContent: 'center' },
   content: { paddingBottom: 50 },
   avatarSection: { alignItems: 'center', paddingTop: 30, paddingBottom: 20 },
@@ -326,13 +326,13 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#111',
+    backgroundColor: '#0B6B57',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
   avatarText: { fontSize: 32, fontWeight: '700', color: '#fff' },
-  name: { fontSize: 22, fontWeight: '800', color: '#111', marginBottom: 4 },
+  name: { fontSize: 22, fontWeight: '800', color: '#101828', marginBottom: 4 },
   tagline: { fontSize: 14, color: '#777', marginBottom: 10 },
   openBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#dcfce7', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
   greenDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#16a34a' },
@@ -352,10 +352,10 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
-  statNum: { fontSize: 24, fontWeight: '800', color: '#111', marginBottom: 2 },
+  statNum: { fontSize: 24, fontWeight: '800', color: '#101828', marginBottom: 2 },
   statLabel: { fontSize: 11, color: '#555', fontWeight: '600' },
   section: { marginHorizontal: 20, marginBottom: 20 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#111', marginBottom: 4 },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#101828', marginBottom: 4 },
   sectionSub: { fontSize: 12, color: '#555', marginBottom: 12 },
   skillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' },
   skillChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#ede9fe', borderRadius: 20, paddingHorizontal: 13, paddingVertical: 6 },
@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
   signOutText: { fontSize: 14, fontWeight: '600', color: '#dc2626' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 30 },
   modalCard: { backgroundColor: '#fff', borderRadius: 16, padding: 20, width: '100%' },
-  modalTitle: { fontSize: 16, fontWeight: '800', color: '#111', marginBottom: 14 },
+  modalTitle: { fontSize: 16, fontWeight: '800', color: '#101828', marginBottom: 14 },
   modalInput: {
     borderWidth: 1.5,
     borderColor: '#e2e8f0',
@@ -390,6 +390,6 @@ const styles = StyleSheet.create({
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
   modalCancelBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
   modalCancelText: { fontSize: 14, fontWeight: '600', color: '#444' },
-  modalSaveBtn: { backgroundColor: '#111', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
+  modalSaveBtn: { backgroundColor: '#0B6B57', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
   modalSaveText: { fontSize: 14, fontWeight: '700', color: '#fff' },
 });

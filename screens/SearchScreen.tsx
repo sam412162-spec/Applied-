@@ -119,11 +119,11 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6fb' },
+  container: { flex: 1, backgroundColor: '#F4F6F8' },
   heading: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#111',
+    color: '#101828',
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 12,
@@ -149,14 +149,16 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: {
     borderWidth: 1.5,
-    borderColor: '#e2e8f0',
-    borderRadius: 20,
-    paddingHorizontal: 13,
-    paddingVertical: 6,
+    borderColor: '#E4E7EC',
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    minHeight: 36,
+    justifyContent: 'center',
     backgroundColor: '#fff',
   },
-  chipActive: { backgroundColor: '#111', borderColor: '#111' },
-  chipText: { fontSize: 12, fontWeight: '600', color: '#475569' },
+  chipActive: { backgroundColor: '#0B6B57', borderColor: '#0B6B57' },
+  chipText: { fontSize: 12, fontWeight: '600', color: '#475467' },
   chipTextActive: { color: '#fff' },
   resultCount: { fontSize: 12, color: '#555', paddingHorizontal: 20, marginBottom: 4 },
   list: { padding: 20, paddingTop: 8, paddingBottom: 40 },

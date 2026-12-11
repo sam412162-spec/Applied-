@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 12,
-    backgroundColor: '#f4f6fb',
+    backgroundColor: '#F4F6F8',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#111',
+    color: '#101828',
     marginBottom: 3,
   },
   company: {
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#111',
+    backgroundColor: '#0B6B57',
     borderRadius: 12,
     paddingVertical: 11,
     minHeight: 44,
