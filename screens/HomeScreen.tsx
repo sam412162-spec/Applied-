@@ -13,11 +13,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import JobCard from '../components/JobCard';
 import ListState from '../components/ListState';
 import { useAuth } from '../context/AuthContext';
+import { useCv } from '../context/CvContext';
 import { useJobs } from '../context/JobsContext';
 import { ALL_JOB_TYPES, ALL_PLATFORMS, JobType, Platform } from '../data/jobs';
-import { jobMatchScore } from '../utils/cvMatch';
+import { matchJob } from '../utils/cvMatch';
 import { filterJobs, greetingFor, initialOf, plural } from '../utils/jobs';
-import { useUserSkills } from '../utils/useUserSkills';
 import { colors, font } from '../theme';
 
 const PILL_HIT = { top: 8, bottom: 8, left: 2, right: 2 };
@@ -25,7 +25,7 @@ const PILL_HIT = { top: 8, bottom: 8, left: 2, right: 2 };
 export default function HomeScreen() {
   const { user } = useAuth();
   const { jobs, loading, error, reload } = useJobs();
-  const skills = useUserSkills();
+  const { cv } = useCv();
   const [search, setSearch] = useState('');
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
   const [selectedType, setSelectedType] = useState<JobType | null>(null);
@@ -35,6 +35,12 @@ export default function HomeScreen() {
     () => filterJobs(jobs, { query: search, platform: selectedPlatform, jobType: selectedType, remoteOnly }),
     [jobs, search, selectedPlatform, selectedType, remoteOnly],
   );
+
+  const matches = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof matchJob>>();
+    if (cv?.skills.length) for (const j of filtered) map.set(j.id, matchJob(cv.skills, j));
+    return map;
+  }, [cv, filtered]);
 
   const hasFilters = !!(search || selectedPlatform || selectedType || remoteOnly);
   const clearFilters = () => {
@@ -169,9 +175,7 @@ export default function HomeScreen() {
       <FlatList
         data={loading || error ? [] : filtered}
         keyExtractor={item => item.id}
-        renderItem={({ item }) => (
-          <JobCard job={item} matchScore={skills.length > 0 ? jobMatchScore([...item.tags, ...item.requirements], skills) : undefined} />
-        )}
+        renderItem={({ item }) => <JobCard job={item} match={matches.get(item.id)} />}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
