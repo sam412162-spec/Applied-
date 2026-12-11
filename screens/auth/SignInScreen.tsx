@@ -25,7 +25,8 @@ export default function SignInScreen({ onGoSignUp }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const handleSignIn = async () => {
-    if (!email || !password) { setError('Please fill in all fields.'); return; }
+    if (loading) return;
+    if (!email.trim() || !password) { setError('Please fill in all fields.'); return; }
     setLoading(true);
     setError(null);
     const { error } = await signIn(email.trim(), password);
@@ -59,11 +60,14 @@ export default function SignInScreen({ onGoSignUp }: Props) {
           <TextInput
             style={styles.input}
             placeholder="you@example.com"
-            placeholderTextColor="#bbb"
+            placeholderTextColor="#777"
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
+            autoComplete="email"
+            textContentType="emailAddress"
+            accessibilityLabel="Email"
             returnKeyType="next"
           />
         </View>
@@ -74,15 +78,15 @@ export default function SignInScreen({ onGoSignUp }: Props) {
             <TextInput
               style={[styles.input, { flex: 1 }]}
               placeholder="••••••••"
-              placeholderTextColor="#bbb"
+              placeholderTextColor="#777"
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPw}
               returnKeyType="done"
               onSubmitEditing={handleSignIn}
             />
-            <TouchableOpacity onPress={() => setShowPw(v => !v)} style={styles.eyeBtn} hitSlop={8}>
-              <Ionicons name={showPw ? 'eye-off-outline' : 'eye-outline'} size={20} color="#aaa" />
+            <TouchableOpacity onPress={() => setShowPw(v => !v)} style={styles.eyeBtn} hitSlop={12} accessibilityRole="button" accessibilityLabel={showPw ? "Hide password" : "Show password"}>
+              <Ionicons name={showPw ? 'eye-off-outline' : 'eye-outline'} size={20} color="#666" />
             </TouchableOpacity>
           </View>
         </View>

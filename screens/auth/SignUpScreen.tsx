@@ -28,7 +28,9 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
   const [success, setSuccess] = useState(false);
 
   const handleSignUp = async () => {
-    if (!fullName || !email || !password) { setError('Please fill in all fields.'); return; }
+    if (loading) return;
+    if (!fullName.trim() || !email.trim() || !password) { setError('Please fill in all fields.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Enter a valid email address.'); return; }
     if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
     setLoading(true);
     setError(null);
@@ -76,7 +78,7 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
           <TextInput
             style={styles.input}
             placeholder="Jane Doe"
-            placeholderTextColor="#bbb"
+            placeholderTextColor="#777"
             value={fullName}
             onChangeText={setFullName}
             autoCapitalize="words"
@@ -89,11 +91,14 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
           <TextInput
             style={styles.input}
             placeholder="you@example.com"
-            placeholderTextColor="#bbb"
+            placeholderTextColor="#777"
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
+            autoComplete="email"
+            textContentType="emailAddress"
+            accessibilityLabel="Email"
             returnKeyType="next"
           />
         </View>
@@ -104,15 +109,15 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
             <TextInput
               style={[styles.input, { flex: 1 }]}
               placeholder="Min. 6 characters"
-              placeholderTextColor="#bbb"
+              placeholderTextColor="#777"
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPw}
               returnKeyType="done"
               onSubmitEditing={handleSignUp}
             />
-            <TouchableOpacity onPress={() => setShowPw(v => !v)} style={styles.eyeBtn} hitSlop={8}>
-              <Ionicons name={showPw ? 'eye-off-outline' : 'eye-outline'} size={20} color="#aaa" />
+            <TouchableOpacity onPress={() => setShowPw(v => !v)} style={styles.eyeBtn} hitSlop={12} accessibilityRole="button" accessibilityLabel={showPw ? "Hide password" : "Show password"}>
+              <Ionicons name={showPw ? 'eye-off-outline' : 'eye-outline'} size={20} color="#666" />
             </TouchableOpacity>
           </View>
         </View>

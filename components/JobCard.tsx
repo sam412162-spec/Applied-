@@ -3,24 +3,18 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Job, JOB_TYPE_COLORS, PLATFORM_COLORS, PLATFORM_ICONS } from '../data/jobs';
 import { useSaved } from '../context/SavedContext';
 
-interface Props {
-  job: Job;
-  onPress?: () => void;
-}
+const FALLBACK_COLOR = '#475569';
 
-export default function JobCard({ job, onPress }: Props) {
+export default function JobCard({ job }: { job: Job }) {
   const { isSaved, isApplied, toggleSaved, applyToJob } = useSaved();
-  const color = PLATFORM_COLORS[job.platform];
-  const icon = PLATFORM_ICONS[job.platform] as any;
+  const color = PLATFORM_COLORS[job.platform] ?? FALLBACK_COLOR;
+  const icon = (PLATFORM_ICONS[job.platform] ?? 'briefcase') as any;
+  const typeColor = JOB_TYPE_COLORS[job.jobType] ?? FALLBACK_COLOR;
   const saved = isSaved(job.id);
   const applied = isApplied(job.id);
 
-  const handleApply = () => {
-    applyToJob(job.id, job.url);
-  };
-
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.88}>
+    <View style={styles.card}>
       {/* Top row: platform badge + save button */}
       <View style={styles.topRow}>
         <View style={[styles.platformBadge, { backgroundColor: color + '18' }]}>
@@ -28,12 +22,18 @@ export default function JobCard({ job, onPress }: Props) {
           <Text style={[styles.platformText, { color }]}>{job.platform}</Text>
         </View>
         <View style={styles.topRight}>
-          <Text style={styles.postedAt}>{job.postedAt}</Text>
-          <TouchableOpacity onPress={() => toggleSaved(job.id)} hitSlop={8}>
+          {!!job.postedAt && <Text style={styles.postedAt}>{job.postedAt}</Text>}
+          <TouchableOpacity
+            onPress={() => toggleSaved(job.id)}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={saved ? `Remove ${job.title} from saved` : `Save ${job.title}`}
+            accessibilityState={{ selected: saved }}
+          >
             <Ionicons
               name={saved ? 'bookmark' : 'bookmark-outline'}
-              size={20}
-              color={saved ? '#f59e0b' : '#bbb'}
+              size={22}
+              color={saved ? '#d97706' : '#777'}
             />
           </TouchableOpacity>
         </View>
@@ -41,7 +41,7 @@ export default function JobCard({ job, onPress }: Props) {
 
       {/* Company logo + title */}
       <View style={styles.bodyRow}>
-        <View style={styles.logoCircle}>
+        <View style={styles.logoCircle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Text style={styles.logoEmoji}>{job.logo}</Text>
         </View>
         <View style={styles.titleBlock}>
@@ -52,15 +52,15 @@ export default function JobCard({ job, onPress }: Props) {
 
       {/* Job type + level badges */}
       <View style={styles.badgeRow}>
-        <View style={[styles.typeBadge, { backgroundColor: JOB_TYPE_COLORS[job.jobType] + '18' }]}>
-          <Text style={[styles.typeText, { color: JOB_TYPE_COLORS[job.jobType] }]}>{job.jobType}</Text>
+        <View style={[styles.typeBadge, { backgroundColor: typeColor + '18' }]}>
+          <Text style={[styles.typeText, { color: typeColor }]}>{job.jobType}</Text>
         </View>
         <View style={styles.levelBadge}>
           <Text style={styles.levelText}>{job.experienceLevel}</Text>
         </View>
         {job.remote && (
           <View style={styles.remoteBadge}>
-            <Ionicons name="wifi-outline" size={11} color="#16a34a" />
+            <Ionicons name="wifi-outline" size={11} color="#15803d" />
             <Text style={styles.remoteText}>Remote</Text>
           </View>
         )}
@@ -70,7 +70,7 @@ export default function JobCard({ job, onPress }: Props) {
       <Text style={styles.description} numberOfLines={2}>{job.description}</Text>
 
       {/* Salary */}
-      {job.salary && (
+      {!!job.salary && (
         <View style={styles.salaryRow}>
           <Ionicons name="cash-outline" size={13} color="#555" />
           <Text style={styles.salary}>{job.salary}</Text>
@@ -86,16 +86,18 @@ export default function JobCard({ job, onPress }: Props) {
         ))}
       </View>
 
-      {/* Apply button */}
+      {/* Apply button: opens the listing. Marked applied once the link opens. */}
       <TouchableOpacity
         style={[styles.applyBtn, applied && styles.applyBtnDone]}
-        onPress={handleApply}
+        onPress={() => applyToJob(job.id, job.url)}
         activeOpacity={0.8}
+        accessibilityRole="link"
+        accessibilityLabel={applied ? `Applied to ${job.title}. Open listing again` : `Apply for ${job.title}. Opens the listing`}
       >
         <Ionicons name={applied ? 'checkmark-circle' : 'send'} size={15} color="#fff" />
         <Text style={styles.applyText}>{applied ? 'Applied' : 'Apply Now'}</Text>
       </TouchableOpacity>
-    </TouchableOpacity>
+    </View>
   );
 }
 
@@ -136,7 +138,7 @@ const styles = StyleSheet.create({
   },
   postedAt: {
     fontSize: 12,
-    color: '#aaa',
+    color: '#666',
   },
   bodyRow: {
     flexDirection: 'row',
@@ -166,7 +168,7 @@ const styles = StyleSheet.create({
   },
   company: {
     fontSize: 13,
-    color: '#777',
+    color: '#555',
   },
   badgeRow: {
     flexDirection: 'row',
@@ -205,7 +207,7 @@ const styles = StyleSheet.create({
   remoteText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#16a34a',
+    color: '#15803d',
   },
   description: {
     fontSize: 13,
@@ -248,6 +250,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#111',
     borderRadius: 12,
     paddingVertical: 11,
+    minHeight: 44,
   },
   applyBtnDone: {
     backgroundColor: '#059669',

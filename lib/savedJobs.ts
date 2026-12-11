@@ -34,6 +34,9 @@ export async function fetchAppliedJobIds(userId: string): Promise<string[]> {
 export async function markJobApplied(userId: string, jobId: string) {
   const { error } = await supabase
     .from('applied_jobs')
-    .upsert({ user_id: userId, job_id: jobId, status: 'applied' });
+    .upsert(
+      { user_id: userId, job_id: jobId, status: 'applied' },
+      { onConflict: 'user_id,job_id' },
+    );
   if (error) throw error;
 }

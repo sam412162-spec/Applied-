@@ -150,7 +150,7 @@ export const MOCK_JOBS: Job[] = [
   {
     id: '6',
     platform: 'Glassdoor',
-    title: 'Product Manager — EdTech',
+    title: 'Product Manager, EdTech',
     company: 'EduTech Africa',
     location: 'Pretoria, SA',
     remote: false,
@@ -219,7 +219,7 @@ export const MOCK_JOBS: Job[] = [
     id: '10',
     platform: 'Public Board',
     title: 'Graduate Internship Programme',
-    company: 'SA Government Dept. of Labour',
+    company: 'Government Department',
     location: 'Nationwide, SA',
     remote: false,
     jobType: 'Internship',

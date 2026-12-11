@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,14 +12,22 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
+import { useJobs } from '../context/JobsContext';
 import { useSaved } from '../context/SavedContext';
-import { MOCK_JOBS } from '../data/jobs';
 import { fetchProfile, Profile, updateProfile } from '../lib/profile';
+import { confirmAction, showMessage } from '../utils/dialog';
+import { initialOf } from '../utils/jobs';
 
+const MAX_FIELD = 80;
+const MAX_SKILL = 40;
+const MAX_SKILLS = 30;
+
+// No source is connected yet. Do not show "Connected" until an integration exists.
 const SOURCES = [
-  { name: 'Indeed', icon: 'briefcase', color: '#2164f3', connected: true },
-  { name: 'LinkedIn', icon: 'logo-linkedin', color: '#0077b5', connected: true },
+  { name: 'Indeed', icon: 'briefcase', color: '#2164f3', connected: false },
+  { name: 'LinkedIn', icon: 'logo-linkedin', color: '#0077b5', connected: false },
   { name: 'Google Jobs', icon: 'search', color: '#4285f4', connected: false },
   { name: 'Glassdoor', icon: 'star', color: '#0caa41', connected: false },
   { name: 'Twitter/X', icon: 'logo-twitter', color: '#000', connected: false },
@@ -40,6 +49,7 @@ function defaultProfile(userId: string, fallbackName?: string): Profile {
 export default function ProfileScreen() {
   const { user, signOut } = useAuth();
   const { savedIds, appliedIds } = useSaved();
+  const { jobs } = useJobs();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [editField, setEditField] = useState<{ key: FieldKey; label: string } | null>(null);
@@ -48,14 +58,16 @@ export default function ProfileScreen() {
   const [newSkill, setNewSkill] = useState('');
 
   useEffect(() => {
+    let cancelled = false;
     if (!user) {
       setLoading(false);
       return;
     }
     fetchProfile(user.id)
-      .then(p => setProfile(p ?? defaultProfile(user.id, user.user_metadata?.full_name)))
-      .finally(() => setLoading(false));
-  }, [user]);
+      .then(p => { if (!cancelled) setProfile(p ?? defaultProfile(user.id, user.user_metadata?.full_name)); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   const persist = async (updates: Partial<Profile>) => {
     if (!user || !profile) return;
@@ -65,7 +77,7 @@ export default function ProfileScreen() {
       await updateProfile(user.id, updates);
     } catch {
       setProfile(previous);
-      Alert.alert('Update failed', 'Could not save your changes. Please try again.');
+      showMessage('Update failed', 'Could not save your changes. Please try again.');
     }
   };
 
@@ -76,7 +88,10 @@ export default function ProfileScreen() {
 
   const saveField = () => {
     if (!editField) return;
-    persist({ [editField.key]: editValue.trim() });
+    const value = editValue.trim();
+    if (value !== ((profile?.[editField.key] as string) ?? '')) {
+      persist({ [editField.key]: value });
+    }
     setEditField(null);
   };
 
@@ -84,7 +99,12 @@ export default function ProfileScreen() {
     const skill = newSkill.trim();
     setNewSkill('');
     setAddingSkill(false);
-    if (!skill || !profile || profile.skills.includes(skill)) return;
+    if (!skill || !profile) return;
+    if (profile.skills.some(s => s.toLowerCase() === skill.toLowerCase())) return;
+    if (profile.skills.length >= MAX_SKILLS) {
+      showMessage('Skill limit reached', `You can list up to ${MAX_SKILLS} skills.`);
+      return;
+    }
     persist({ skills: [...profile.skills, skill] });
   };
 
@@ -98,40 +118,43 @@ export default function ProfileScreen() {
     persist({ open_to_work: !profile.open_to_work });
   };
 
-  const connectSource = (name: string, alreadyConnected: boolean) => {
-    if (alreadyConnected) return;
-    Alert.alert(`Connect ${name}`, "This integration isn't available yet — we'll let you know when it's ready.");
+  const connectSource = (name: string) => {
+    showMessage(`Connect ${name}`, "This integration isn't available yet. We'll let you know when it's ready.");
   };
 
   const confirmSignOut = () => {
-    Alert.alert('Sign out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => signOut() },
-    ]);
+    confirmAction('Sign out', 'Are you sure you want to sign out?', 'Sign out', () => { signOut(); });
   };
 
   if (loading || !profile) {
     return (
-      <View style={[styles.container, styles.centered]}>
+      <View style={[styles.container, styles.centered]} accessibilityLabel="Loading profile">
         <ActivityIndicator color="#111" />
       </View>
     );
   }
 
   return (
+    <SafeAreaView style={styles.container} edges={['top']}>
     <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       {/* Avatar */}
       <View style={styles.avatarSection}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{(profile.full_name || 'J')[0].toUpperCase()}</Text>
+        <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text style={styles.avatarText}>{initialOf(profile.full_name, 'J')}</Text>
         </View>
-        <TouchableOpacity onPress={() => openFieldEditor('full_name', 'Name')}>
+        <TouchableOpacity onPress={() => openFieldEditor('full_name', 'Name')} accessibilityRole="button" accessibilityHint="Edit your name">
           <Text style={styles.name}>{profile.full_name || 'Job Seeker'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => openFieldEditor('tagline', 'Tagline')}>
+        <TouchableOpacity onPress={() => openFieldEditor('tagline', 'Tagline')} accessibilityRole="button" accessibilityHint="Edit your tagline">
           <Text style={styles.tagline}>{profile.tagline || 'Open to new opportunities'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.openBadge} onPress={toggleOpenToWork}>
+        <TouchableOpacity
+          style={styles.openBadge}
+          onPress={toggleOpenToWork}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: profile.open_to_work }}
+          accessibilityLabel="Open to work"
+        >
           <View style={[styles.greenDot, !profile.open_to_work && styles.greyDot]} />
           <Text style={[styles.openText, !profile.open_to_work && styles.greyText]}>
             {profile.open_to_work ? 'Open to work' : 'Not looking'}
@@ -142,8 +165,8 @@ export default function ProfileScreen() {
       {/* Stats */}
       <View style={styles.statsRow}>
         <View style={styles.statCard}>
-          <Text style={styles.statNum}>{MOCK_JOBS.length}</Text>
-          <Text style={styles.statLabel}>Jobs found</Text>
+          <Text style={styles.statNum}>{jobs.length}</Text>
+          <Text style={styles.statLabel}>Jobs listed</Text>
         </View>
         <View style={styles.statCard}>
           <Text style={styles.statNum}>{savedIds.size}</Text>
@@ -160,7 +183,14 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>Your Skills</Text>
         <View style={styles.skillsRow}>
           {profile.skills.map(skill => (
-            <TouchableOpacity key={skill} style={styles.skillChip} onPress={() => removeSkill(skill)}>
+            <TouchableOpacity
+              key={skill}
+              style={styles.skillChip}
+              onPress={() => removeSkill(skill)}
+              hitSlop={{ top: 8, bottom: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove skill ${skill}`}
+            >
               <Text style={styles.skillText}>{skill}</Text>
               <Ionicons name="close" size={12} color="#6366f1" style={{ marginLeft: 4 }} />
             </TouchableOpacity>
@@ -170,22 +200,24 @@ export default function ProfileScreen() {
               <TextInput
                 style={styles.addSkillInput}
                 placeholder="New skill"
-                placeholderTextColor="#aaa"
+                placeholderTextColor="#777"
                 value={newSkill}
                 onChangeText={setNewSkill}
+                maxLength={MAX_SKILL}
                 autoFocus
                 returnKeyType="done"
                 onSubmitEditing={addSkill}
+                accessibilityLabel="New skill"
               />
-              <TouchableOpacity onPress={addSkill} hitSlop={8}>
-                <Ionicons name="checkmark" size={20} color="#059669" />
+              <TouchableOpacity onPress={addSkill} hitSlop={12} accessibilityRole="button" accessibilityLabel="Add skill">
+                <Ionicons name="checkmark" size={22} color="#059669" />
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => { setAddingSkill(false); setNewSkill(''); }} hitSlop={8}>
-                <Ionicons name="close" size={20} color="#999" />
+              <TouchableOpacity onPress={() => { setAddingSkill(false); setNewSkill(''); }} hitSlop={12} accessibilityRole="button" accessibilityLabel="Cancel adding skill">
+                <Ionicons name="close" size={22} color="#666" />
               </TouchableOpacity>
             </View>
           ) : (
-            <TouchableOpacity style={styles.addChip} onPress={() => setAddingSkill(true)}>
+            <TouchableOpacity style={styles.addChip} onPress={() => setAddingSkill(true)} hitSlop={{ top: 8, bottom: 8 }} accessibilityRole="button">
               <Ionicons name="add" size={14} color="#6366f1" />
               <Text style={styles.addText}>Add skill</Text>
             </TouchableOpacity>
@@ -196,7 +228,7 @@ export default function ProfileScreen() {
       {/* Job sources */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Job Sources</Text>
-        <Text style={styles.sectionSub}>Connect platforms to see their listings</Text>
+        <Text style={styles.sectionSub}>Coming soon: connect platforms to see their listings</Text>
         {SOURCES.map(src => (
           <View key={src.name} style={styles.sourceRow}>
             <View style={[styles.sourceIcon, { backgroundColor: src.color + '18' }]}>
@@ -204,12 +236,13 @@ export default function ProfileScreen() {
             </View>
             <Text style={styles.sourceName}>{src.name}</Text>
             <TouchableOpacity
-              style={[styles.connectBtn, src.connected && styles.connectedBtn]}
-              onPress={() => connectSource(src.name, src.connected)}
+              style={styles.connectBtn}
+              onPress={() => connectSource(src.name)}
+              hitSlop={{ top: 8, bottom: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Connect ${src.name}, not available yet`}
             >
-              <Text style={[styles.connectText, src.connected && styles.connectedText]}>
-                {src.connected ? '✓ Connected' : 'Connect'}
-              </Text>
+              <Text style={styles.connectText}>Soon</Text>
             </TouchableOpacity>
           </View>
         ))}
@@ -218,19 +251,19 @@ export default function ProfileScreen() {
       {/* Preferences */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Preferences</Text>
-        <TouchableOpacity style={styles.prefRow} onPress={() => openFieldEditor('preferred_salary', 'Preferred salary')}>
+        <TouchableOpacity style={styles.prefRow} onPress={() => openFieldEditor('preferred_salary', 'Preferred salary')} accessibilityRole="button">
           <Ionicons name="cash-outline" size={18} color="#6366f1" style={{ marginRight: 12 }} />
           <Text style={styles.prefLabel}>Preferred salary</Text>
           <Text style={styles.prefValue}>{profile.preferred_salary || 'Not set'}</Text>
           <Ionicons name="chevron-forward" size={16} color="#ccc" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.prefRow} onPress={() => openFieldEditor('job_type_pref', 'Job type')}>
+        <TouchableOpacity style={styles.prefRow} onPress={() => openFieldEditor('job_type_pref', 'Job type')} accessibilityRole="button">
           <Ionicons name="briefcase-outline" size={18} color="#6366f1" style={{ marginRight: 12 }} />
           <Text style={styles.prefLabel}>Job type</Text>
           <Text style={styles.prefValue}>{profile.job_type_pref || 'Not set'}</Text>
           <Ionicons name="chevron-forward" size={16} color="#ccc" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.prefRow} onPress={() => openFieldEditor('location', 'Location')}>
+        <TouchableOpacity style={styles.prefRow} onPress={() => openFieldEditor('location', 'Location')} accessibilityRole="button">
           <Ionicons name="location-outline" size={18} color="#6366f1" style={{ marginRight: 12 }} />
           <Text style={styles.prefLabel}>Location</Text>
           <Text style={styles.prefValue}>{profile.location || 'Not set'}</Text>
@@ -241,38 +274,44 @@ export default function ProfileScreen() {
       {/* Account */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Account</Text>
-        <TouchableOpacity style={styles.signOutRow} onPress={confirmSignOut}>
+        <TouchableOpacity style={styles.signOutRow} onPress={confirmSignOut} accessibilityRole="button">
           <Ionicons name="log-out-outline" size={18} color="#dc2626" style={{ marginRight: 12 }} />
           <Text style={styles.signOutText}>Sign out</Text>
         </TouchableOpacity>
       </View>
 
       <Modal visible={!!editField} transparent animationType="fade" onRequestClose={() => setEditField(null)}>
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Edit {editField?.label}</Text>
+            <Text style={styles.modalTitle} accessibilityRole="header">Edit {editField?.label}</Text>
             <TextInput
               style={styles.modalInput}
               value={editValue}
               onChangeText={setEditValue}
+              maxLength={MAX_FIELD}
               autoFocus
               placeholder={editField?.label}
-              placeholderTextColor="#aaa"
+              placeholderTextColor="#777"
               returnKeyType="done"
               onSubmitEditing={saveField}
+              accessibilityLabel={editField?.label}
             />
             <View style={styles.modalActions}>
-              <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setEditField(null)}>
+              <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setEditField(null)} accessibilityRole="button">
                 <Text style={styles.modalCancelText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.modalSaveBtn} onPress={saveField}>
+              <TouchableOpacity style={styles.modalSaveBtn} onPress={saveField} accessibilityRole="button">
                 <Text style={styles.modalSaveText}>Save</Text>
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -312,10 +351,10 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   statNum: { fontSize: 24, fontWeight: '800', color: '#111', marginBottom: 2 },
-  statLabel: { fontSize: 11, color: '#aaa', fontWeight: '600' },
+  statLabel: { fontSize: 11, color: '#555', fontWeight: '600' },
   section: { marginHorizontal: 20, marginBottom: 20 },
   sectionTitle: { fontSize: 16, fontWeight: '800', color: '#111', marginBottom: 4 },
-  sectionSub: { fontSize: 12, color: '#aaa', marginBottom: 12 },
+  sectionSub: { fontSize: 12, color: '#555', marginBottom: 12 },
   skillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' },
   skillChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#ede9fe', borderRadius: 20, paddingHorizontal: 13, paddingVertical: 6 },
   skillText: { fontSize: 13, fontWeight: '600', color: '#6366f1' },
@@ -327,12 +366,10 @@ const styles = StyleSheet.create({
   sourceIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   sourceName: { flex: 1, fontSize: 14, fontWeight: '600', color: '#222' },
   connectBtn: { borderWidth: 1.5, borderColor: '#e2e8f0', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
-  connectedBtn: { borderColor: '#059669', backgroundColor: '#dcfce7' },
   connectText: { fontSize: 12, fontWeight: '600', color: '#64748b' },
-  connectedText: { color: '#059669' },
   prefRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 14, marginBottom: 8 },
   prefLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: '#222' },
-  prefValue: { fontSize: 13, color: '#aaa', marginRight: 6 },
+  prefValue: { fontSize: 13, color: '#555', marginRight: 6 },
   signOutRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 14 },
   signOutText: { fontSize: 14, fontWeight: '600', color: '#dc2626' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 30 },
@@ -350,7 +387,7 @@ const styles = StyleSheet.create({
   },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
   modalCancelBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
-  modalCancelText: { fontSize: 14, fontWeight: '600', color: '#888' },
+  modalCancelText: { fontSize: 14, fontWeight: '600', color: '#444' },
   modalSaveBtn: { backgroundColor: '#111', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
   modalSaveText: { fontSize: 14, fontWeight: '700', color: '#fff' },
 });
