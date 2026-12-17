@@ -1,5 +1,5 @@
 -- ============================================================
--- Applied — Supabase Schema
+-- Applied: Supabase Schema
 -- Run this in your Supabase SQL editor (Dashboard > SQL Editor)
 -- ============================================================
 
@@ -112,7 +112,7 @@ create policy "Users manage own applied jobs"
   on public.applied_jobs for all using (auth.uid() = user_id);
 
 -- ─────────────────────────────────────────
--- SUBSCRIPTIONS  (Stripe manages payment — we only store status)
+-- SUBSCRIPTIONS  (Stripe manages payment, we only store status)
 -- ─────────────────────────────────────────
 create table if not exists public.subscriptions (
   id                   uuid primary key default uuid_generate_v4(),
@@ -140,10 +140,10 @@ insert into public.jobs (platform, title, company, location, remote, job_type, e
 ('Google Jobs', 'UX/UI Designer',               'Design Studio',       'Johannesburg, SA',  false, 'Full-time',  'Mid',    'R35k – R50k/month', 'Creative UX designer passionate about mobile-first product design with a strong portfolio.', ARRAY['Figma','3+ years UX','User Research','Prototyping'], ARRAY['Design','UX','Figma'], 'https://jobs.google.com', '🎨'),
 ('Twitter/X',  'Backend Engineer (Node.js)',    'TechRecruiterZA',    'Remote',            true,  'Contract',   'Mid',    'R500 – R700/hour',  'High-scale APIs processing 10M+ daily requests. Contract with perm option.', ARRAY['Node.js','AWS','Docker','MongoDB'], ARRAY['Node.js','Backend','API'], 'https://twitter.com', '⚡'),
 ('Reddit',      'WordPress Developer',           'Local Agency',        'Remote',            true,  'Freelance',  'Entry',  'R15,000 project',   'Rebuild company website and integrate WooCommerce. One-time project, ongoing potential.', ARRAY['WordPress','WooCommerce','PHP','CSS'], ARRAY['WordPress','WooCommerce','Freelance'], 'https://reddit.com/r/forhire', '🌐'),
-('Glassdoor',   'Product Manager — EdTech',     'EduTech Africa',      'Pretoria, SA',      false, 'Full-time',  'Senior', 'R70k – R95k/month', 'Drive product vision for our e-learning platform reaching 500k+ students across Africa.', ARRAY['5+ years PM','Agile/Scrum','Data Analysis'], ARRAY['Product','EdTech','Strategy'], 'https://glassdoor.com/jobs', '📋'),
+('Glassdoor',   'Product Manager, EdTech',     'EduTech Africa',      'Pretoria, SA',      false, 'Full-time',  'Senior', 'R70k – R95k/month', 'Drive product vision for our e-learning platform reaching 500k+ students across Africa.', ARRAY['5+ years PM','Agile/Scrum','Data Analysis'], ARRAY['Product','EdTech','Strategy'], 'https://glassdoor.com/jobs', '📋'),
 ('Indeed',      'Data Analyst',                 'DataCo',              'Durban, SA',        false, 'Full-time',  'Entry',  'R20k – R30k/month', 'Analyse sales and marketing data to drive business decisions using Python and Tableau.', ARRAY['Python','SQL','Tableau','Excel'], ARRAY['Python','Tableau','Entry Level'], 'https://indeed.com/jobs', '📊'),
 ('LinkedIn',    'DevOps Engineer',              'CloudSystems',        'Remote',            true,  'Remote',     'Senior', 'R75k – R100k/month','Manage CI/CD pipelines, Kubernetes clusters, and AWS infrastructure.', ARRAY['AWS','Kubernetes','Terraform','CI/CD'], ARRAY['AWS','Kubernetes','DevOps'], 'https://linkedin.com/jobs', '☁️'),
 ('Website',     'Frontend Developer',           'FinServe',            'Sandton, SA',       false, 'Full-time',  'Mid',    'R50k – R70k/month', 'Build customer-facing web applications used by millions of South Africans.', ARRAY['React','TypeScript','CSS','Testing'], ARRAY['React','Fintech','Frontend'], 'https://example.com/careers', '💻'),
-('Public Board','Graduate Internship Programme','SA Dept. of Labour',  'Nationwide, SA',    false, 'Internship', 'Entry',  'R6k – R8k/month',  'Government-funded 12-month internship for recent graduates across all disciplines.', ARRAY['Matric certificate','SA Citizen','Relevant Degree'], ARRAY['Government','Graduate','Internship'], 'https://dpsa.gov.za', '🏛️'),
+('Public Board','Graduate Internship Programme','Government Department',  'Nationwide, SA',    false, 'Internship', 'Entry',  'R6k – R8k/month',  'Government-funded 12-month internship for recent graduates across all disciplines.', ARRAY['Matric certificate','SA Citizen','Relevant Degree'], ARRAY['Government','Graduate','Internship'], 'https://dpsa.gov.za', '🏛️'),
 ('Google Jobs', 'Social Media Manager',         'BrandAgency',         'Cape Town, SA',     false, 'Full-time',  'Mid',    'R30k – R45k/month', 'Lead social media strategy for top South African consumer brands with 5M+ combined following.', ARRAY['Social Media Strategy','Content Creation','Analytics'], ARRAY['Marketing','Social Media','Content'], 'https://jobs.google.com', '📣'),
 ('Indeed',      'Cybersecurity Analyst',        'SecureNet',           'Johannesburg, SA',  true,  'Full-time',  'Mid',    'R55k – R75k/month', 'Protect critical infrastructure by monitoring and responding to security threats.', ARRAY['SIEM tools','Incident Response','CISSP','Networking'], ARRAY['Security','Cyber','InfoSec'], 'https://indeed.com/jobs', '🔐');

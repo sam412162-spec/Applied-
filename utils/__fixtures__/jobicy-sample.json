@@ -1,0 +1,37 @@
+{
+ "jobs": [
+  {
+   "id": 168424,
+   "url": "https://jobicy.com/jobs/168424-senior-salesforce-administrator-3",
+   "jobSlug": "168424-senior-salesforce-administrator-3",
+   "jobTitle": "Senior Salesforce Administrator",
+   "companySlug": "brightwheel",
+   "companyName": "brightwheel",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2026/11/1bbce0c40bfb-221.webp",
+   "jobIndustry": [
+    "Admin & Virtual Assistance"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobTypeSlugs": [
+    "full-time"
+   ],
+   "jobLevelSlugs": [
+    "senior"
+   ],
+   "jobGeo": "Argentina,  Brazil",
+   "jobLevel": "Senior",
+   "jobExcerpt": "Our Mission and Opportunity Early education is one of the most important determinants of childhood outcomes, a critical support for working families, and a $175B market that remains underserved by modern technology. Brightwheel is the largest, fastest growing, and most loved platform in early ed, trusted by millions of educators and families every day. We&hellip;",
+   "jobDescription": "<p><strong>Our Mission and Opportunity</strong></p>\n<p>Early education is one of the most important determinants of childhood outcomes, a critical support for working families, and a $175B market that remains underserved by modern technology. <a href=\"https://jobicy.com/company/brightwheel\" target=\"_blank\" rel=\"noopener\">Brightwheel</a> is the largest, fastest growing, and most loved platform in early ed, trusted by millions of educators and families every day. We are a three-time <a href=\"https://www.forbes.com/lists/cloud100/a\" rel=\"nofollow ugc noopener\" target=\"_blank\"><u>Cloud 100 company",
+   "pubDate": "2026-12-11T04:35:18+00:00",
+   "expiryDate": "2027-01-10T23:59:59+00:00",
+   "salaryMin": 71000,
+   "salaryMax": 71000,
+   "salaryCurrency": "USD",
+   "salaryPeriod": "yearly"
+  }
+ ],
+ "nextCursor": "abc",
+ "hasMore": true
+}
