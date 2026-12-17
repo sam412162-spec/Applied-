@@ -40,3 +40,13 @@ This container's network policy blocks `expo.dev`/`api.expo.dev` and the project
 - **This is a snapshot.** Ads close. A live feed needs a small server (a Supabase Edge Function) calling a job API, for example Adzuna, which lists South African jobs and returns each ad's own URL. Scraping LinkedIn or Glassdoor breaks their terms.
 - **Signed-in users** still load the old `jobs` table from Supabase (invented seed data). Guests get the real snapshot. Point signed-in users at the snapshot or a live feed before testers sign in.
 - Removed the unused `data/posts.ts` and `components/PostCard.tsx` (homepage links). New tests in `utils/contact.test.ts` check every bundled listing is a deep link with a post date and apply text. 37/37 tests, tsc clean.
+
+## 2026-12-17 (later): tailored CV and cover letter for each job
+
+- Tapping a job title or **Tailor my CV & cover letter** opens a screen for that ad (components/ApplyKit.tsx). It lists the ad's keywords (its requirements in the ad's own words, the skills it names and its tags) and marks each one as found in the CV or not. Found ones go to the top of the CV. A missing one is added only when the person taps it to say it is true, so nothing is invented.
+- **Tailored CV:** name and contact, "Applying for", "Key skills for this role" (ad keywords first, then other CV skills), then the person's own CV text unchanged. **Cover letter:** addressed to the contact the ad names, quotes the reference, names the platform. Both are editable in the app, with a rebuild button.
+- **Sending:** an ad with an email gets "Email" (mail app opens with the subject and the letter; the person attaches the saved CV). An ad with a mobile number gets "WhatsApp" with a short opening message. Every job gets "Save as Word" (.docx built on the device with fflate: a download on the web, the share sheet on a phone) and Copy (web) or Share (phone).
+- The CV text is now kept on the device (AsyncStorage, capped at 30 000 characters) so it can be tailored. It still isn't uploaded. CVs added before this only kept skills, so the screen asks for the CV again.
+- Added hospitality, cleaning and retail skills (waitering, barista, housekeeping, cleaning, POS, cash handling, Xero, Sage Pastel and others) to `utils/cvMatch.ts`, so match scores work for those jobs.
+- Added `expo-sharing` (in Expo Go already). Tests: `utils/tailor.test.ts` covers keyword matching, synonyms (matric = National Senior Certificate, own transport = driver's licence), the CV and letter text and the Word file. 45/45, tsc clean.
+- **Next step for better writing:** swap the template letter for one written by Claude, through a Supabase Edge Function so the API key stays off the phone. The keyword check stays as the guard against invented claims.

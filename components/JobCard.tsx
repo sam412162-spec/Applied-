@@ -7,6 +7,7 @@ import type { JobMatch } from '../utils/cvMatch';
 import { displayHost, mailtoHref, telHref, whatsAppHref } from '../utils/contact';
 import { shortDate } from '../utils/jobs';
 import { showMessage } from '../utils/dialog';
+import ApplyKit from './ApplyKit';
 import { colors, font } from '../theme';
 
 const FALLBACK_COLOR = colors.muted;
@@ -88,6 +89,7 @@ function ContactBox({ job }: { job: Job }) {
 export default function JobCard({ job, match }: { job: Job; match?: JobMatch | null }) {
   const { isSaved, isApplied, toggleSaved, applyToJob } = useSaved();
   const [logoFailed, setLogoFailed] = useState(false);
+  const [kitOpen, setKitOpen] = useState(false);
   const color = PLATFORM_COLORS[job.platform] ?? FALLBACK_COLOR;
   const icon = (PLATFORM_ICONS[job.platform] ?? 'briefcase') as any;
   const typeColor = JOB_TYPE_COLORS[job.jobType] ?? FALLBACK_COLOR;
@@ -132,10 +134,10 @@ export default function JobCard({ job, match }: { job: Job; match?: JobMatch | n
             <Text style={styles.logoEmoji}>{job.logo}</Text>
           )}
         </View>
-        <View style={styles.titleBlock}>
+        <TouchableOpacity style={styles.titleBlock} onPress={() => setKitOpen(true)} accessibilityRole="button" accessibilityHint="Opens your tailored CV and cover letter for this job">
           <Text style={styles.title} numberOfLines={2}>{job.title}</Text>
           <Text style={styles.company}>{job.company} · {job.location}</Text>
-        </View>
+        </TouchableOpacity>
       </View>
 
       {/* Job type + level badges */}
@@ -202,7 +204,20 @@ export default function JobCard({ job, match }: { job: Job; match?: JobMatch | n
         </Text>
       )}
 
-      {/* Apply button: opens the ad's own page. Marked applied once the link opens. */}
+      {/* Main action: tailor the CV and cover letter to this ad. */}
+      <TouchableOpacity
+        style={styles.tailorBtn}
+        onPress={() => setKitOpen(true)}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={`Tailor your CV and cover letter for ${job.title}`}
+      >
+        <Ionicons name="sparkles-outline" size={16} color="#fff" />
+        <Text style={styles.applyText}>Tailor my CV & cover letter</Text>
+      </TouchableOpacity>
+      {kitOpen && <ApplyKit job={job} visible={kitOpen} onClose={() => setKitOpen(false)} />}
+
+      {/* Opens the ad's own page. Marked applied once the link opens. */}
       <TouchableOpacity
         style={[styles.applyBtn, applied && styles.applyBtnDone]}
         onPress={() => applyToJob(job.id, job.url)}
@@ -210,8 +225,8 @@ export default function JobCard({ job, match }: { job: Job; match?: JobMatch | n
         accessibilityRole="link"
         accessibilityLabel={applied ? `Applied to ${job.title}. Open the ad again` : `Open the ${job.title} ad on ${job.platform}`}
       >
-        <Ionicons name={applied ? 'checkmark-circle' : 'open-outline'} size={15} color="#fff" />
-        <Text style={styles.applyText}>{applied ? 'Applied · open ad again' : `Open the ad on ${job.platform}`}</Text>
+        <Ionicons name={applied ? 'checkmark-circle' : 'open-outline'} size={15} color={applied ? colors.successText : colors.primary} />
+        <Text style={[styles.openText, applied && { color: colors.successText }]}>{applied ? 'Applied · open ad again' : `Open the ad on ${job.platform}`}</Text>
       </TouchableOpacity>
 
       {/* Source credit: required by Jobicy's terms, and honest about where the listing lives. */}
@@ -369,18 +384,36 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: font.w500,
   },
+  tailorBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingVertical: 12,
+    minHeight: 48,
+    marginBottom: 8,
+  },
   applyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.primary,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
     borderRadius: 12,
-    paddingVertical: 11,
+    paddingVertical: 10,
     minHeight: 44,
   },
   applyBtnDone: {
-    backgroundColor: colors.successText,
+    borderColor: colors.successText,
+    backgroundColor: colors.successBg,
+  },
+  openText: {
+    fontSize: 14,
+    fontFamily: font.w700,
+    color: colors.primary,
   },
   applyText: {
     fontSize: 14,

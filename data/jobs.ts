@@ -44,6 +44,8 @@ export interface Job {
   closesOn?: string;
   /** The ad's own reference number. */
   ref?: string;
+  /** How to name the employer in a cover letter, when `company` reads oddly there. */
+  employer?: string;
   /** Anything odd about the ad that the user should know before applying. */
   note?: string;
   saved?: boolean;
@@ -112,7 +114,8 @@ export const CAPE_TOWN_JOBS: Job[] = [
   {
     id: 'gt-jp-housekeeping-houtbay',
     platform: 'Gumtree',
-    title: 'Housekeeping Attendant / Cleaner (live out)',
+    title: 'Housekeeping Attendant / Cleaner',
+    employer: 'Job Placements',
     company: 'Job Placements, for a luxury hotel',
     location: 'Hout Bay, Cape Town',
     remote: false,
@@ -130,7 +133,8 @@ export const CAPE_TOWN_JOBS: Job[] = [
   {
     id: 'gt-jp-hotel-waiter',
     platform: 'Gumtree',
-    title: 'Hotel Waiter / Waitress, 4-star hotel',
+    title: 'Hotel Waiter / Waitress',
+    employer: 'Hospitality Hire',
     company: 'Job Placements, for Hospitality Hire',
     location: 'Cape Town',
     remote: false,
@@ -148,7 +152,8 @@ export const CAPE_TOWN_JOBS: Job[] = [
   {
     id: 'gt-newnational-conference-waiter',
     platform: 'Gumtree',
-    title: 'Waiter, conference venue',
+    title: 'Conference Venue Waiter',
+    employer: 'The New National',
     company: 'Y&V SA (The New National)',
     location: 'Bellville / Parow, Cape Town',
     remote: false,
@@ -190,6 +195,7 @@ export const CAPE_TOWN_JOBS: Job[] = [
     id: 'c24-status-accounts-clerk-durbanville',
     platform: 'Careers24',
     title: 'Accounts Clerk',
+    employer: 'Status Staffing',
     company: 'Status Staffing (client not named)',
     location: 'Durbanville, Cape Town',
     remote: false,
@@ -213,7 +219,8 @@ export const CAPE_TOWN_JOBS: Job[] = [
   {
     id: 'c24-status-retail-supervisor',
     platform: 'Careers24',
-    title: 'Retail Supervisor, leather retail',
+    title: 'Retail Supervisor',
+    employer: 'Status Staffing',
     company: 'Status Staffing (client not named)',
     location: 'Cape Town',
     remote: false,
@@ -259,6 +266,7 @@ export const CAPE_TOWN_JOBS: Job[] = [
     id: 'c24-wcp-bookkeeper',
     platform: 'Careers24',
     title: 'Bookkeeper / Accounts Clerk',
+    employer: 'West Coast Personnel',
     company: 'West Coast Personnel (client not named)',
     location: 'Cape Town',
     remote: false,
@@ -298,6 +306,7 @@ export const CAPE_TOWN_JOBS: Job[] = [
     id: 'gt-ctlodge-assistant-restaurant-manager',
     platform: 'Gumtree',
     title: 'Assistant Restaurant Manager',
+    employer: 'Cape Town Lodge Hotel',
     company: 'Cape Town Lodge Hotel (The Famous Butchers Grill)',
     location: 'Cape Town CBD',
     remote: false,
@@ -337,7 +346,8 @@ export const CAPE_TOWN_JOBS: Job[] = [
   {
     id: 'gt-durbanville-coffee-allrounder',
     platform: 'Gumtree',
-    title: 'Coffee Shop All-Rounder (barista and kitchen)',
+    title: 'Coffee Shop All-Rounder',
+    employer: 'your coffee shop',
     company: 'Coffee shop in Durbanville (name not given)',
     location: 'Durbanville, Cape Town',
     remote: false,
@@ -357,6 +367,7 @@ export const CAPE_TOWN_JOBS: Job[] = [
     id: 'gt-lkz-commercial-cleaner',
     platform: 'Gumtree',
     title: 'Commercial Cleaner',
+    employer: 'your store',
     company: '24-hour petrol station shop',
     location: 'Somerset West',
     remote: false,
@@ -392,7 +403,7 @@ export const CAPE_TOWN_JOBS: Job[] = [
   {
     id: 'gt-hf-athlone-cafe-staff',
     platform: 'Gumtree',
-    title: 'Barista, cleaner and kitchen staff',
+    title: 'Barista, Cleaner or Kitchen Staff',
     company: 'H&F',
     location: 'Athlone, Cape Town',
     remote: false,
