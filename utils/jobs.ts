@@ -22,6 +22,20 @@ export function mapDbJob(row: DbJob, now: Date = new Date()): Job {
   };
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-12-05" -> "5 Dec". Parsed as a calendar date, not UTC midnight. */
+export function shortDate(ymd: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!m) return '';
+  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}`;
+}
+
+/** Fill a snapshot listing's `postedAt` label from its post date. */
+export function withPostedLabel(job: Job): Job {
+  return job.postedOn ? { ...job, postedAt: `Posted ${shortDate(job.postedOn)}` } : job;
+}
+
 /** Short relative time, e.g. "just now", "5m ago", "3h ago", "2d ago", "4w ago". */
 export function timeAgo(iso: string, now: Date = new Date()): string {
   const then = new Date(iso).getTime();

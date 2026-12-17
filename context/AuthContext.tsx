@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { supabase } from '../lib/supabase';
 
 // What screens actually read off `user` — real Supabase users and the local
@@ -13,6 +14,18 @@ export interface AppUser {
 
 const GUEST_ID_KEY = 'applied_guest_id';
 
+export type OAuthProvider = 'apple' | 'google';
+
+// Apple and Google sign-in only work once each provider is switched on in the
+// Supabase dashboard (Authentication > Sign In / Providers). Google needs an
+// OAuth client from Google Cloud; Apple needs an Apple Developer account, a
+// Services ID and a key. Native builds also need expo-apple-authentication and
+// a browser session for Google. Until a provider is set up its button explains
+// that instead of sending people to a Supabase error page.
+export const OAUTH_READY: Record<OAuthProvider, boolean> = { apple: false, google: false };
+
+const PROVIDER_NAME: Record<OAuthProvider, string> = { apple: 'Apple', google: 'Google' };
+
 interface AuthContextType {
   session: Session | null;
   user: AppUser | null;
@@ -21,6 +34,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   continueAsGuest: () => Promise<void>;
+  signInWithProvider: (provider: OAuthProvider) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -92,6 +106,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const signInWithProvider = async (provider: OAuthProvider) => {
+    const name = PROVIDER_NAME[provider];
+    if (!OAUTH_READY[provider] || Platform.OS !== 'web') {
+      return { error: `Sign in with ${name} is coming soon. For now, use your email or try the app as a guest.` };
+    }
+    try {
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
+      return { error: error ? friendlyAuthError(error) : null };
+    } catch (e) {
+      return { error: friendlyAuthError(e) };
+    }
+  };
+
   const signOut = async () => {
     if (guestUser) {
       // Keep the guest's locally-stored test data (profile, saved/applied jobs) in
@@ -114,6 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signIn,
       continueAsGuest,
+      signInWithProvider,
       signOut,
     }}>
       {children}
