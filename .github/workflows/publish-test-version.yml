@@ -26,6 +26,13 @@ jobs:
       - run: npm ci
 
       - run: npx expo export --platform web
+        env:
+          # Settings > Secrets and variables > Actions > Variables. Empty means
+          # the defaults in lib/config.ts (original project, social sign-in off).
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_AUTH_GOOGLE: ${{ vars.AUTH_GOOGLE }}
+          EXPO_PUBLIC_AUTH_APPLE: ${{ vars.AUTH_APPLE }}
 
       - run: cp dist/index.html dist/404.html
 
