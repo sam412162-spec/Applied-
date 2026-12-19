@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { OAuthProvider, useAuth } from '../context/AuthContext';
@@ -23,8 +23,11 @@ interface Props {
 }
 
 export default function SocialAuthButtons({ mode, onError }: Props) {
-  const { signInWithProvider } = useAuth();
+  const { signInWithProvider, authError } = useAuth();
   const [busy, setBusy] = useState<OAuthProvider | null>(null);
+
+  // Show what went wrong if Apple / Google sent the person back with an error.
+  useEffect(() => { if (authError) onError(authError); }, [authError]);
   const verb = mode === 'signup' ? 'Sign up' : 'Continue';
 
   const go = async (provider: OAuthProvider) => {
