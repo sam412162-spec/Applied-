@@ -1,4 +1,4 @@
-export type Platform = 'Indeed' | 'LinkedIn' | 'Google Jobs' | 'Glassdoor' | 'Twitter/X' | 'Reddit' | 'Website' | 'Public Board' | 'Jobicy' | 'Gumtree' | 'Careers24';
+export type Platform = 'Indeed' | 'LinkedIn' | 'Google Jobs' | 'Glassdoor' | 'Twitter/X' | 'Reddit' | 'Website' | 'Public Board' | 'Jobicy' | 'Gumtree' | 'Careers24' | 'Facebook' | 'Instagram';
 export type JobType = 'Full-time' | 'Part-time' | 'Contract' | 'Freelance' | 'Internship' | 'Remote' | 'Shifts' | 'Not stated';
 export type ExperienceLevel = 'Entry' | 'Mid' | 'Senior' | 'Lead' | 'Executive';
 
@@ -64,6 +64,8 @@ export const PLATFORM_COLORS: Record<Platform, string> = {
   'Jobicy': '#0B6B57',
   'Gumtree': '#3C8A2E',
   'Careers24': '#E4002B',
+  'Facebook': '#1877F2',
+  'Instagram': '#C13584',
 };
 
 export const PLATFORM_ICONS: Record<Platform, string> = {
@@ -78,6 +80,8 @@ export const PLATFORM_ICONS: Record<Platform, string> = {
   'Jobicy': 'globe-outline',
   'Gumtree': 'pricetags-outline',
   'Careers24': 'briefcase-outline',
+  'Facebook': 'logo-facebook',
+  'Instagram': 'logo-instagram',
 };
 
 export const JOB_TYPE_COLORS: Record<JobType, string> = {
@@ -536,6 +540,23 @@ export const MORE_JOB_SEARCHES: Job[] = [
     postedAt: '',
     logo: '🛡️',
     note: 'Opens a live PNet search for this job type, not one fixed ad — results change as new ones are posted.',
+  },
+  {
+    id: 'search-police-saps',
+    platform: 'Public Board',
+    title: 'Police (SAPS Trainee Intake)',
+    company: 'South African Police Service — eRecruitment',
+    location: 'Nationwide, SA',
+    remote: false,
+    jobType: 'Not stated',
+    experienceLevel: 'Entry',
+    description: 'SAPS trainee intakes (the police academy programme) and other SAPS posts are advertised and applied for through SAPS\'s own eRecruitment portal, not a job board. Applications are free — never pay anyone for a place.',
+    requirements: ['No criminal record or pending case', 'Under the SAPS age limit for trainees', 'Matric for most posts'],
+    tags: ['Police', 'SAPS', 'Government'],
+    url: 'https://www.saps.gov.za/careers',
+    postedAt: '',
+    logo: '👮',
+    note: 'Opens the official SAPS careers page. Trainee intakes only open periodically — this page says when the next one is.',
   },
   {
     id: 'search-driver-cpt',

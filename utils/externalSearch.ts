@@ -94,6 +94,32 @@ export const EXTERNAL_SITES: ExternalSearchSite[] = [
     },
   },
   {
+    key: 'jobmail',
+    name: 'JobMail classifieds',
+    icon: 'newspaper-outline',
+    buildUrl: (input) => {
+      // JobMail (part of the Junk Mail classifieds group) doesn't document a
+      // keyword-search URL, so this searches its site via Google instead of
+      // guessing one — it still lands on JobMail's own listings, including
+      // the "looking for work" / "for hire" posts a structured board won't have.
+      const q = [keywordQuery(input), input.location.trim(), 'site:jobmail.co.za'].filter(Boolean).join(' ');
+      return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    },
+  },
+  {
+    key: 'gov-vacancies',
+    name: 'Government vacancies',
+    icon: 'business-outline',
+    buildUrl: (input) => {
+      // The weekly DPSA Public Service Vacancy Circular (where things like SAPS
+      // and other government posts appear) is a new PDF each week with no fixed
+      // URL, so this finds whichever one is current instead of linking one that
+      // goes stale in days.
+      const q = [keywordQuery(input), 'site:gov.za "vacancy circular"'].filter(Boolean).join(' ');
+      return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    },
+  },
+  {
     key: 'google',
     name: 'Google',
     icon: 'logo-google',

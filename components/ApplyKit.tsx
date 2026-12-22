@@ -10,7 +10,7 @@ import { fetchProfile, type Profile } from '../lib/profile';
 import { guestFetchProfile } from '../lib/guestStore';
 import { copyOrShare, saveAsWord } from '../lib/exportFile';
 import { mailtoHref, whatsAppHref } from '../utils/contact';
-import { coverLetter, jobKeywords, personFromCv, tailoredCv, usableKeywords, whatsAppMessage, type Person } from '../utils/tailor';
+import { coverLetter, jobKeywords, LETTER_STYLES, personFromCv, tailoredCv, usableKeywords, whatsAppMessage, type LetterStyle, type Person } from '../utils/tailor';
 import CvCard from './CvCard';
 import { colors, font } from '../theme';
 
@@ -41,6 +41,7 @@ export default function ApplyKit({ job, visible, onClose }: { job: Job; visible:
 
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<Tab>('letter');
+  const [letterStyle, setLetterStyle] = useState<LetterStyle>('direct');
   const [letter, setLetter] = useState('');
   const [cvOut, setCvOut] = useState('');
   const [edited, setEdited] = useState<Record<Tab, boolean>>({ letter: false, cv: false });
@@ -54,8 +55,8 @@ export default function ApplyKit({ job, visible, onClose }: { job: Job; visible:
     const profileName = profile?.full_name && profile.full_name !== 'Job Seeker' ? profile.full_name : '';
     return {
       name: profileName || fromCv.name || user?.user_metadata?.full_name || 'Your name',
-      email: fromCv.email || user?.email,
-      phone: fromCv.phone,
+      email: profile?.email || fromCv.email || user?.email,
+      phone: profile?.phone || fromCv.phone,
       location: profile?.location,
     };
   }, [cvText, profile, user]);
@@ -63,9 +64,9 @@ export default function ApplyKit({ job, visible, onClose }: { job: Job; visible:
   // Rebuild the drafts when the inputs change, unless the person has edited them.
   useEffect(() => {
     if (!cvText) return;
-    if (!edited.letter) setLetter(coverLetter(job, person, using));
+    if (!edited.letter) setLetter(coverLetter(job, person, using, new Date(), letterStyle));
     if (!edited.cv) setCvOut(tailoredCv(job, person, cvText, using));
-  }, [job, person, using, cvText, edited.letter, edited.cv]);
+  }, [job, person, using, cvText, edited.letter, edited.cv, letterStyle]);
 
   const toggle = (term: string) =>
     setConfirmed(prev => {
@@ -173,6 +174,22 @@ export default function ApplyKit({ job, visible, onClose }: { job: Job; visible:
                   </TouchableOpacity>
                 ))}
               </View>
+              {tab === 'letter' && (
+                <View style={styles.versionRow}>
+                  <Text style={styles.versionLabel}>Version:</Text>
+                  {LETTER_STYLES.map(s => (
+                    <TouchableOpacity
+                      key={s.key}
+                      style={[styles.versionChip, letterStyle === s.key && styles.versionChipOn]}
+                      onPress={() => { setLetterStyle(s.key); setEdited(e => ({ ...e, letter: false })); }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: letterStyle === s.key }}
+                    >
+                      <Text style={[styles.versionChipText, letterStyle === s.key && styles.versionChipTextOn]}>{s.label}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
               <Text style={styles.hint}>Read it through and change anything that isn't right. You can type in the box.</Text>
               <TextInput
                 style={styles.editor}
@@ -257,6 +274,12 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 14, fontFamily: font.w600, color: colors.muted },
   tabTextOn: { color: colors.text, fontFamily: font.w800 },
   hint: { fontSize: 12, fontFamily: font.w400, color: colors.muted, marginTop: -4 },
+  versionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  versionLabel: { fontSize: 12, fontFamily: font.w600, color: colors.muted },
+  versionChip: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  versionChipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  versionChipText: { fontSize: 12, fontFamily: font.w600, color: colors.muted },
+  versionChipTextOn: { color: '#fff' },
   editor: {
     backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.borderStrong,
     padding: 14, minHeight: 360, fontSize: 14, lineHeight: 21, fontFamily: font.w400, color: colors.text,

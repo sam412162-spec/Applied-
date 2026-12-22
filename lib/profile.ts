@@ -5,6 +5,9 @@ export interface Profile {
   full_name?: string;
   tagline?: string;
   location?: string;
+  /** Overrides what's read from the CV, so a mis-read or missing contact detail can be fixed in one place. */
+  email?: string;
+  phone?: string;
   skills: string[];
   preferred_salary?: string;
   job_type_pref?: string;

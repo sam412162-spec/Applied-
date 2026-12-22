@@ -178,24 +178,36 @@ export function tailoredCv(job: Pick<Job, 'title' | 'company' | 'employer'>, per
 
 const today = (d: Date) => `${d.getDate()} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()]} ${d.getFullYear()}`;
 
-/** A cover letter for the job, addressed to the contact the ad names. */
+export type LetterStyle = 'direct' | 'warm';
+export const LETTER_STYLES: { key: LetterStyle; label: string }[] = [
+  { key: 'direct', label: 'Direct' },
+  { key: 'warm', label: 'Warm' },
+];
+
+/** A cover letter for the job, addressed to the contact the ad names. Pass a different `style` for a second version. */
 export function coverLetter(
-  job: Pick<Job, 'title' | 'company' | 'employer' | 'platform' | 'ref' | 'location'> & { contact?: Job['contact'] },
+  job: Pick<Job, 'title' | 'company' | 'employer' | 'ref' | 'location'> & { platform: string; contact?: Job['contact'] },
   person: Person,
   using: string[],
   now: Date = new Date(),
+  style: LetterStyle = 'direct',
 ): string {
   const greeting = `Dear ${job.contact?.person || 'Hiring Manager'}`;
   const header = [person.name, [person.phone, person.email].filter(Boolean).join('  |  '), person.location].filter(Boolean);
   const re = `Re: Application for ${job.title}${job.ref ? ` (ref ${job.ref})` : ''}`;
-  const body: string[] = [
-    `I'm applying for the ${job.title} position at ${job.employer ?? job.company}, which I saw advertised on ${job.platform}.`,
-  ];
+  const employer = job.employer ?? job.company;
+  const body: string[] = style === 'warm'
+    ? [`My name is ${person.name}, and I'd love to be considered for the ${job.title} role at ${employer}. I came across it on ${job.platform} and it caught my eye straight away.`]
+    : [`I'm applying for the ${job.title} position at ${employer}, which I saw advertised on ${job.platform}.`];
   if (using.length) {
-    body.push(`I meet what your ad asks for: ${listOf(using.slice(0, 5).map(inSentence))}.`);
+    body.push(style === 'warm'
+      ? `A bit about me: ${listOf(using.slice(0, 5).map(inSentence))} — all things your ad asked for.`
+      : `I meet what your ad asks for: ${listOf(using.slice(0, 5).map(inSentence))}.`);
   }
   body.push(
-    'I am reliable, I work well in a team, and I take pride in doing the job properly. I would welcome the chance to show you what I can do.',
+    style === 'warm'
+      ? "I show up on time, I work hard, and I genuinely care about doing a good job. I'd really appreciate the chance to meet and show you what I can offer."
+      : 'I am reliable, I work well in a team, and I take pride in doing the job properly. I would welcome the chance to show you what I can do.',
     'My CV is attached. I am available for an interview at a time that suits you.',
   );
   return [

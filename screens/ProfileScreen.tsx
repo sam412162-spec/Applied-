@@ -38,7 +38,7 @@ const SOURCES = [
   { name: 'Reddit', icon: 'logo-reddit', color: '#ff4500', connected: false },
 ];
 
-type FieldKey = 'full_name' | 'tagline' | 'location' | 'preferred_salary' | 'job_type_pref';
+type FieldKey = 'full_name' | 'tagline' | 'location' | 'preferred_salary' | 'job_type_pref' | 'email' | 'phone';
 
 function defaultProfile(userId: string, fallbackName?: string): Profile {
   return {
@@ -188,6 +188,24 @@ export default function ProfileScreen() {
         <CvCard />
       </View>
 
+      {/* My details: one place to fix these before they go into a tailored CV or cover letter. */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>My Details</Text>
+        <Text style={styles.sectionSub}>Used on your tailored CV and cover letters. Overrides what's read from your CV.</Text>
+        <TouchableOpacity style={styles.prefRow} onPress={() => openFieldEditor('email', 'Email')} accessibilityRole="button">
+          <Ionicons name="mail-outline" size={18} color={colors.primary} style={{ marginRight: 12 }} />
+          <Text style={styles.prefLabel}>Email</Text>
+          <Text style={styles.prefValue}>{profile.email || 'Not set'}</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.placeholder} />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.prefRow} onPress={() => openFieldEditor('phone', 'Phone')} accessibilityRole="button">
+          <Ionicons name="call-outline" size={18} color={colors.primary} style={{ marginRight: 12 }} />
+          <Text style={styles.prefLabel}>Phone</Text>
+          <Text style={styles.prefValue}>{profile.phone || 'Not set'}</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.placeholder} />
+        </TouchableOpacity>
+      </View>
+
       {/* Skills */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Your Skills</Text>
@@ -308,6 +326,8 @@ export default function ProfileScreen() {
               returnKeyType="done"
               onSubmitEditing={saveField}
               accessibilityLabel={editField?.label}
+              keyboardType={editField?.key === 'email' ? 'email-address' : editField?.key === 'phone' ? 'phone-pad' : 'default'}
+              autoCapitalize={editField?.key === 'email' ? 'none' : 'sentences'}
             />
             <View style={styles.modalActions}>
               <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setEditField(null)} accessibilityRole="button">
