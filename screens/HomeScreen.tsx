@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   FlatList,
@@ -38,6 +38,9 @@ export default function HomeScreen() {
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
   const [selectedType, setSelectedType] = useState<JobType | null>(null);
   const [remoteOnly, setRemoteOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersHeight, setFiltersHeight] = useState(140);
+  const filterAnim = useRef(new Animated.Value(0)).current;
 
   const filtered = useMemo(
     () => filterJobs(jobs, { query: search, platform: selectedPlatform, jobType: selectedType, remoteOnly }),
@@ -51,12 +54,17 @@ export default function HomeScreen() {
   }, [cv, filtered]);
 
   const hasFilters = !!(search || selectedPlatform || selectedType || remoteOnly);
+  const activeFilterCount = Number(!!selectedPlatform) + Number(!!selectedType) + Number(remoteOnly);
   const clearFilters = () => {
     setSearch('');
     setSelectedPlatform(null);
     setSelectedType(null);
     setRemoteOnly(false);
   };
+
+  useEffect(() => {
+    Animated.timing(filterAnim, { toValue: filtersOpen ? 1 : 0, duration: 200, useNativeDriver: false }).start();
+  }, [filtersOpen, filterAnim]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -92,6 +100,7 @@ export default function HomeScreen() {
           placeholderTextColor={colors.placeholder}
           value={search}
           onChangeText={setSearch}
+          onFocus={() => setFiltersOpen(true)}
           returnKeyType="search"
           accessibilityLabel="Search jobs"
           autoCorrect={false}
@@ -101,89 +110,110 @@ export default function HomeScreen() {
             <Ionicons name="close-circle" size={18} color={colors.placeholder} />
           </TouchableOpacity>
         )}
+        <TouchableOpacity
+          onPress={() => setFiltersOpen(v => !v)}
+          hitSlop={12}
+          style={styles.filterToggle}
+          accessibilityRole="button"
+          accessibilityLabel="Filters"
+          accessibilityState={{ expanded: filtersOpen }}
+        >
+          <Ionicons name="options-outline" size={20} color={activeFilterCount > 0 ? colors.primary : colors.placeholder} />
+          {activeFilterCount > 0 && <View style={styles.filterDot} />}
+        </TouchableOpacity>
       </View>
 
-      {/* Remote toggle */}
-      <View style={styles.remoteRow}>
-        <TouchableOpacity
-          style={[styles.remoteToggle, remoteOnly && styles.remoteToggleOn]}
-          onPress={() => setRemoteOnly(v => !v)}
-          hitSlop={PILL_HIT}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: remoteOnly }}
-          accessibilityLabel="Remote only"
-        >
-          <Ionicons name="wifi-outline" size={14} color={remoteOnly ? '#fff' : colors.successText} />
-          <Text style={[styles.remoteToggleText, remoteOnly && { color: '#fff' }]}>Remote only</Text>
-        </TouchableOpacity>
-        {!loading && !error && <Text style={styles.resultsCount}>{plural(filtered.length, 'job')}</Text>}
-      </View>
-
-      {/* Platform filter */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.pillScroll}
-        contentContainerStyle={styles.pillContent}
+      {/* Remote toggle + platform/type filters — tucked away until search is tapped */}
+      <Animated.View
+        style={{
+          maxHeight: filterAnim.interpolate({ inputRange: [0, 1], outputRange: [0, filtersHeight] }),
+          opacity: filterAnim,
+          overflow: 'hidden',
+        }}
       >
-        <TouchableOpacity
-          style={[styles.pill, !selectedPlatform && styles.pillActive]}
-          onPress={() => setSelectedPlatform(null)}
-          hitSlop={PILL_HIT}
-          accessibilityRole="button"
-          accessibilityState={{ selected: !selectedPlatform }}
-        >
-          <Text style={[styles.pillText, !selectedPlatform && styles.pillTextActive]}>All Platforms</Text>
-        </TouchableOpacity>
-        {platforms.map(p => {
-          const active = selectedPlatform === p;
-          return (
+        <View onLayout={e => setFiltersHeight(e.nativeEvent.layout.height)}>
+          <View style={styles.remoteRow}>
             <TouchableOpacity
-              key={p}
-              style={[styles.pill, active && styles.pillActive]}
-              onPress={() => setSelectedPlatform(active ? null : p)}
+              style={[styles.remoteToggle, remoteOnly && styles.remoteToggleOn]}
+              onPress={() => setRemoteOnly(v => !v)}
+              hitSlop={PILL_HIT}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: remoteOnly }}
+              accessibilityLabel="Remote only"
+            >
+              <Ionicons name="wifi-outline" size={14} color={remoteOnly ? '#fff' : colors.successText} />
+              <Text style={[styles.remoteToggleText, remoteOnly && { color: '#fff' }]}>Remote only</Text>
+            </TouchableOpacity>
+            {!loading && !error && <Text style={styles.resultsCount}>{plural(filtered.length, 'job')}</Text>}
+          </View>
+
+          {/* Platform filter */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.pillScroll}
+            contentContainerStyle={styles.pillContent}
+          >
+            <TouchableOpacity
+              style={[styles.pill, !selectedPlatform && styles.pillActive]}
+              onPress={() => setSelectedPlatform(null)}
               hitSlop={PILL_HIT}
               accessibilityRole="button"
-              accessibilityState={{ selected: active }}
+              accessibilityState={{ selected: !selectedPlatform }}
             >
-              <Text style={[styles.pillText, active && styles.pillTextActive]}>{p}</Text>
+              <Text style={[styles.pillText, !selectedPlatform && styles.pillTextActive]}>All Platforms</Text>
             </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+            {platforms.map(p => {
+              const active = selectedPlatform === p;
+              return (
+                <TouchableOpacity
+                  key={p}
+                  style={[styles.pill, active && styles.pillActive]}
+                  onPress={() => setSelectedPlatform(active ? null : p)}
+                  hitSlop={PILL_HIT}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                >
+                  <Text style={[styles.pillText, active && styles.pillTextActive]}>{p}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
 
-      {/* Job type filter */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={[styles.pillScroll, { marginTop: 4 }]}
-        contentContainerStyle={styles.pillContent}
-      >
-        <TouchableOpacity
-          style={[styles.pill, !selectedType && styles.pillActive]}
-          onPress={() => setSelectedType(null)}
-          hitSlop={PILL_HIT}
-          accessibilityRole="button"
-          accessibilityState={{ selected: !selectedType }}
-        >
-          <Text style={[styles.pillText, !selectedType && styles.pillTextActive]}>All Types</Text>
-        </TouchableOpacity>
-        {ALL_JOB_TYPES.map(t => {
-          const active = selectedType === t;
-          return (
+          {/* Job type filter */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={[styles.pillScroll, { marginTop: 4 }]}
+            contentContainerStyle={styles.pillContent}
+          >
             <TouchableOpacity
-              key={t}
-              style={[styles.pill, active && styles.pillActive]}
-              onPress={() => setSelectedType(active ? null : t)}
+              style={[styles.pill, !selectedType && styles.pillActive]}
+              onPress={() => setSelectedType(null)}
               hitSlop={PILL_HIT}
               accessibilityRole="button"
-              accessibilityState={{ selected: active }}
+              accessibilityState={{ selected: !selectedType }}
             >
-              <Text style={[styles.pillText, active && styles.pillTextActive]}>{t}</Text>
+              <Text style={[styles.pillText, !selectedType && styles.pillTextActive]}>All Types</Text>
             </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+            {ALL_JOB_TYPES.map(t => {
+              const active = selectedType === t;
+              return (
+                <TouchableOpacity
+                  key={t}
+                  style={[styles.pill, active && styles.pillActive]}
+                  onPress={() => setSelectedType(active ? null : t)}
+                  hitSlop={PILL_HIT}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                >
+                  <Text style={[styles.pillText, active && styles.pillTextActive]}>{t}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </Animated.View>
 
       {/* Job list */}
       <Animated.FlatList
@@ -197,6 +227,7 @@ export default function HomeScreen() {
         refreshing={false}
         onRefresh={reload}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
+        onScrollBeginDrag={() => setFiltersOpen(false)}
         scrollEventThrottle={16}
         ListHeaderComponent={
           jobs.length > 0 ? (
@@ -283,6 +314,21 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14, fontFamily: font.w400,
     color: colors.text,
+  },
+  filterToggle: {
+    marginLeft: 10,
+    paddingLeft: 10,
+    borderLeftWidth: 1,
+    borderLeftColor: colors.border,
+  },
+  filterDot: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.primary,
   },
   remoteRow: {
     flexDirection: 'row',
