@@ -9,7 +9,7 @@ export interface DbJob {
   remote: boolean;
   job_type: string;
   experience_level: string;
-  salary?: string;
+  salary?: string | null;
   description: string;
   requirements: string[];
   tags: string[];
@@ -18,24 +18,15 @@ export interface DbJob {
   posted_at: string;
 }
 
-export async function fetchJobs(filters?: {
-  platform?: string;
-  jobType?: string;
-  experienceLevel?: string;
-  remote?: boolean;
-  search?: string;
-}): Promise<DbJob[]> {
-  let query = supabase.from('jobs').select('*').eq('active', true).order('posted_at', { ascending: false });
-
-  if (filters?.platform) query = query.eq('platform', filters.platform);
-  if (filters?.jobType) query = query.eq('job_type', filters.jobType);
-  if (filters?.experienceLevel) query = query.eq('experience_level', filters.experienceLevel);
-  if (filters?.remote !== undefined) query = query.eq('remote', filters.remote);
-  if (filters?.search) {
-    query = query.or(`title.ilike.%${filters.search}%,company.ilike.%${filters.search}%,description.ilike.%${filters.search}%`);
-  }
-
-  const { data, error } = await query;
+// Filtering happens on the client (utils/jobs.ts filterJobs). Building a
+// PostgREST .or() string from user input here would let commas and
+// parentheses change the query.
+export async function fetchJobs(): Promise<DbJob[]> {
+  const { data, error } = await supabase
+    .from('jobs')
+    .select('*')
+    .eq('active', true)
+    .order('posted_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
 }

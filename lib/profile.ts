@@ -5,6 +5,9 @@ export interface Profile {
   full_name?: string;
   tagline?: string;
   location?: string;
+  /** Overrides what's read from the CV, so a mis-read or missing contact detail can be fixed in one place. */
+  email?: string;
+  phone?: string;
   skills: string[];
   preferred_salary?: string;
   job_type_pref?: string;
@@ -23,16 +26,17 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
     .from('profiles')
     .select('*')
     .eq('id', userId)
-    .single();
+    .maybeSingle();
   if (error) return null;
   return data;
 }
 
+// Upsert, so an edit still saves if the sign-up trigger never created the row.
+// A plain update on a missing row "succeeds" with 0 rows and loses the edit.
 export async function updateProfile(userId: string, updates: Partial<Profile>) {
   const { error } = await supabase
     .from('profiles')
-    .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq('id', userId);
+    .upsert({ ...updates, id: userId, updated_at: new Date().toISOString() }, { onConflict: 'id' });
   if (error) throw error;
 }
 
