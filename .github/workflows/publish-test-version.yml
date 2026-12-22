@@ -27,6 +27,9 @@ jobs:
 
       - run: npx expo export --platform web
 
+      - name: Add the Home Screen icon and name
+        run: node home-screen/add-to-dist.mjs dist /Applied- Applied "#F4F6F8"
+
       - run: cp dist/index.html dist/404.html
 
       - uses: peaceiris/actions-gh-pages@v4
