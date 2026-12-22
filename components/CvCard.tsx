@@ -157,7 +157,7 @@ export default function CvCard() {
         <Text style={styles.photoText}>{readingPhoto ? 'Reading the photo…' : 'Or read it from a photo or screenshot'}</Text>
       </TouchableOpacity>
       <Text style={styles.privacy}>
-        Read on this phone only — photos included. We keep the file name and skills, never the file or photo.
+        Your CV text and skills stay on this phone. A photo you upload is the one exception: it's sent once to be read, then discarded — never stored, never kept.
       </Text>
 
       <Modal visible={pasting} transparent animationType="fade" onRequestClose={() => setPasting(false)}>
@@ -166,7 +166,7 @@ export default function CvCard() {
             <Text style={styles.title}>{fromPhoto ? 'Check what we read from your photo' : 'Paste your CV'}</Text>
             {fromPhoto && (
               <Text style={styles.label}>
-                Photo text recognition makes mistakes, especially with handwriting — fix anything that's wrong before saving.
+                It can still misread a word here and there — fix anything that's wrong before saving.
               </Text>
             )}
             <TextInput
