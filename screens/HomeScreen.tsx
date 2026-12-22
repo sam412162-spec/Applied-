@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   FlatList,
   ScrollView,
   StyleSheet,
@@ -22,10 +23,14 @@ import { filterJobs, greetingFor, initialOf, plural, shortDate } from '../utils/
 import { colors, font } from '../theme';
 
 const PILL_HIT = { top: 8, bottom: 8, left: 2, right: 2 };
+// Natural height of the greeting + "Find your next role" block, so it can
+// shrink away as the list scrolls instead of eating space the whole time.
+const TITLE_HEIGHT = 78;
 
 export default function HomeScreen() {
   const { user } = useAuth();
   const { jobs, loading, error, reload } = useJobs();
+  const scrollY = useRef(new Animated.Value(0)).current;
   // Only offer sources that have listings, so no filter leads to an empty page.
   const platforms = useMemo(() => [...new Set(jobs.map(j => j.platform))] as Platform[], [jobs]);
   const { cv } = useCv();
@@ -65,10 +70,18 @@ export default function HomeScreen() {
           <Text style={styles.avatarText}>{initialOf(user?.user_metadata?.full_name ?? user?.email)}</Text>
         </View>
       </View>
-      <View style={styles.titleBlock}>
+      <Animated.View
+        style={[
+          styles.titleBlock,
+          {
+            height: scrollY.interpolate({ inputRange: [0, TITLE_HEIGHT], outputRange: [TITLE_HEIGHT, 0], extrapolate: 'clamp' }),
+            opacity: scrollY.interpolate({ inputRange: [0, TITLE_HEIGHT * 0.6], outputRange: [1, 0], extrapolate: 'clamp' }),
+          },
+        ]}
+      >
         <Text style={styles.greeting}>{greetingFor(new Date().getHours())}</Text>
         <Text style={styles.title} accessibilityRole="header">Find your next role</Text>
-      </View>
+      </Animated.View>
 
       {/* Search */}
       <View style={styles.searchRow}>
@@ -173,7 +186,7 @@ export default function HomeScreen() {
       </ScrollView>
 
       {/* Job list */}
-      <FlatList
+      <Animated.FlatList
         data={loading || error ? [] : filtered}
         keyExtractor={item => item.id}
         renderItem={({ item }) => <JobCard job={item} match={matches.get(item.id)} />}
@@ -183,6 +196,8 @@ export default function HomeScreen() {
         keyboardDismissMode="on-drag"
         refreshing={false}
         onRefresh={reload}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
+        scrollEventThrottle={16}
         ListHeaderComponent={
           jobs.length > 0 ? (
             <Text style={styles.sampleNote}>Real Cape Town ads, checked {shortDate(LISTINGS_CHECKED_ON)}, plus live searches for job types we don't have a checked ad for yet. A card marked "live search" opens current results, not one fixed ad — others open the exact ad, so check the date before you apply.</Text>
@@ -224,7 +239,7 @@ const styles = StyleSheet.create({
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   brandName: { fontSize: 20, fontFamily: font.w800, color: colors.text, letterSpacing: -0.2 },
-  titleBlock: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 4 },
+  titleBlock: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 4, overflow: 'hidden' },
   greeting: {
     fontSize: 14, fontFamily: font.w600,
     color: colors.primary,
