@@ -16,9 +16,9 @@ import ListState from '../components/ListState';
 import { useAuth } from '../context/AuthContext';
 import { useCv } from '../context/CvContext';
 import { useJobs } from '../context/JobsContext';
-import { ALL_JOB_TYPES, ALL_PLATFORMS, JobType, Platform } from '../data/jobs';
+import { ALL_JOB_TYPES, JobType, LISTINGS_CHECKED_ON, Platform } from '../data/jobs';
 import { matchJob } from '../utils/cvMatch';
-import { filterJobs, greetingFor, initialOf, plural } from '../utils/jobs';
+import { filterJobs, greetingFor, initialOf, plural, shortDate } from '../utils/jobs';
 import { colors, font } from '../theme';
 
 const PILL_HIT = { top: 8, bottom: 8, left: 2, right: 2 };
@@ -26,6 +26,8 @@ const PILL_HIT = { top: 8, bottom: 8, left: 2, right: 2 };
 export default function HomeScreen() {
   const { user } = useAuth();
   const { jobs, loading, error, reload } = useJobs();
+  // Only offer sources that have listings, so no filter leads to an empty page.
+  const platforms = useMemo(() => [...new Set(jobs.map(j => j.platform))] as Platform[], [jobs]);
   const { cv } = useCv();
   const [search, setSearch] = useState('');
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
@@ -120,7 +122,7 @@ export default function HomeScreen() {
         >
           <Text style={[styles.pillText, !selectedPlatform && styles.pillTextActive]}>All Platforms</Text>
         </TouchableOpacity>
-        {ALL_PLATFORMS.map(p => {
+        {platforms.map(p => {
           const active = selectedPlatform === p;
           return (
             <TouchableOpacity
@@ -183,7 +185,7 @@ export default function HomeScreen() {
         onRefresh={reload}
         ListHeaderComponent={
           jobs.length > 0 ? (
-            <Text style={styles.sampleNote}>Test build: these are sample listings, not live jobs.</Text>
+            <Text style={styles.sampleNote}>Real Cape Town ads, checked {shortDate(LISTINGS_CHECKED_ON)}. Each card opens the exact ad. Ads close, so check the date before you apply.</Text>
           ) : undefined
         }
         ListEmptyComponent={

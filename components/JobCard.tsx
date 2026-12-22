@@ -1,9 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Job, JOB_TYPE_COLORS, PLATFORM_COLORS, PLATFORM_ICONS } from '../data/jobs';
 import { useSaved } from '../context/SavedContext';
 import type { JobMatch } from '../utils/cvMatch';
+import { displayHost, mailtoHref, telHref, whatsAppHref } from '../utils/contact';
+import { shortDate } from '../utils/jobs';
+import { showMessage } from '../utils/dialog';
+import ApplyKit from './ApplyKit';
 import { colors, font } from '../theme';
 
 const FALLBACK_COLOR = colors.muted;
@@ -14,9 +18,78 @@ function matchColors(score: number) {
   return { bg: colors.bg, fg: colors.muted };
 }
 
+async function open(url: string) {
+  try {
+    await Linking.openURL(url);
+  } catch {
+    showMessage('Could not open that', 'Copy the details from the card instead.');
+  }
+}
+
+function ContactBox({ job }: { job: Job }) {
+  const c = job.contact;
+  if (!c) return null;
+  const subject = `Application: ${job.title}${job.ref ? ` (ref ${job.ref})` : ''}`;
+  const wa = c.phone ? whatsAppHref(c.phone, `Hi, I'm applying for the ${job.title} job you posted on ${job.platform}.`) : null;
+  const direct = !!(c.email || c.phone);
+
+  return (
+    <View style={styles.contactBox}>
+      <Text style={styles.contactHeading}>{direct ? 'Contact from the ad' : 'How to apply'}</Text>
+
+      {!!c.person && (
+        <View style={styles.contactRow}>
+          <Ionicons name="person-outline" size={15} color={colors.muted} />
+          <Text style={styles.contactText}>{c.person}</Text>
+        </View>
+      )}
+
+      {!!c.email && (
+        <TouchableOpacity
+          style={styles.contactRow}
+          onPress={() => open(mailtoHref(c.email!, subject))}
+          accessibilityRole="link"
+          accessibilityLabel={`Email ${c.email}`}
+        >
+          <Ionicons name="mail-outline" size={15} color={colors.primary} />
+          <Text style={[styles.contactText, styles.contactLink]} selectable>{c.email}</Text>
+        </TouchableOpacity>
+      )}
+
+      {!!c.phone && (
+        <View style={styles.contactRow}>
+          <Ionicons name="call-outline" size={15} color={colors.primary} />
+          <Text style={[styles.contactText, styles.contactStrong]} selectable>{c.phone}</Text>
+          <View style={styles.contactBtns}>
+            <TouchableOpacity style={styles.smallBtn} onPress={() => open(telHref(c.phone!))} accessibilityRole="button" accessibilityLabel={`Call ${c.phone}`}>
+              <Text style={styles.smallBtnText}>Call</Text>
+            </TouchableOpacity>
+            {wa && (
+              <TouchableOpacity style={[styles.smallBtn, styles.waBtn]} onPress={() => open(wa)} accessibilityRole="button" accessibilityLabel={`WhatsApp ${c.phone}`}>
+                <Ionicons name="logo-whatsapp" size={13} color="#fff" />
+                <Text style={[styles.smallBtnText, { color: '#fff' }]}>WhatsApp</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      )}
+
+      {!!c.website && (
+        <TouchableOpacity style={styles.contactRow} onPress={() => open(c.website!)} accessibilityRole="link">
+          <Ionicons name="globe-outline" size={15} color={colors.primary} />
+          <Text style={[styles.contactText, styles.contactLink]}>{displayHost(c.website)}</Text>
+        </TouchableOpacity>
+      )}
+
+      {!!c.howToApply && <Text style={styles.howTo}>{c.howToApply}</Text>}
+    </View>
+  );
+}
+
 export default function JobCard({ job, match }: { job: Job; match?: JobMatch | null }) {
   const { isSaved, isApplied, toggleSaved, applyToJob } = useSaved();
   const [logoFailed, setLogoFailed] = useState(false);
+  const [kitOpen, setKitOpen] = useState(false);
   const color = PLATFORM_COLORS[job.platform] ?? FALLBACK_COLOR;
   const icon = (PLATFORM_ICONS[job.platform] ?? 'briefcase') as any;
   const typeColor = JOB_TYPE_COLORS[job.jobType] ?? FALLBACK_COLOR;
@@ -61,10 +134,10 @@ export default function JobCard({ job, match }: { job: Job; match?: JobMatch | n
             <Text style={styles.logoEmoji}>{job.logo}</Text>
           )}
         </View>
-        <View style={styles.titleBlock}>
+        <TouchableOpacity style={styles.titleBlock} onPress={() => setKitOpen(true)} accessibilityRole="button" accessibilityHint="Opens your tailored CV and cover letter for this job">
           <Text style={styles.title} numberOfLines={2}>{job.title}</Text>
           <Text style={styles.company}>{job.company} · {job.location}</Text>
-        </View>
+        </TouchableOpacity>
       </View>
 
       {/* Job type + level badges */}
@@ -97,7 +170,7 @@ export default function JobCard({ job, match }: { job: Job; match?: JobMatch | n
       )}
 
       {/* Description */}
-      <Text style={styles.description} numberOfLines={2}>{job.description}</Text>
+      <Text style={styles.description} numberOfLines={3}>{job.description}</Text>
 
       {/* Salary */}
       {!!job.salary && (
@@ -116,16 +189,44 @@ export default function JobCard({ job, match }: { job: Job; match?: JobMatch | n
         ))}
       </View>
 
-      {/* Apply button: opens the listing. Marked applied once the link opens. */}
+      <ContactBox job={job} />
+
+      {!!job.note && (
+        <View style={styles.noteRow}>
+          <Ionicons name="alert-circle-outline" size={14} color={colors.draftText} />
+          <Text style={styles.noteText}>{job.note}</Text>
+        </View>
+      )}
+
+      {(job.closesOn || job.ref) && (
+        <Text style={styles.metaLine}>
+          {[job.closesOn && `Closes ${shortDate(job.closesOn)}`, job.ref && `Ref ${job.ref}`].filter(Boolean).join('  ·  ')}
+        </Text>
+      )}
+
+      {/* Main action: tailor the CV and cover letter to this ad. */}
+      <TouchableOpacity
+        style={styles.tailorBtn}
+        onPress={() => setKitOpen(true)}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={`Tailor your CV and cover letter for ${job.title}`}
+      >
+        <Ionicons name="sparkles-outline" size={16} color="#fff" />
+        <Text style={styles.applyText}>Tailor my CV & cover letter</Text>
+      </TouchableOpacity>
+      {kitOpen && <ApplyKit job={job} visible={kitOpen} onClose={() => setKitOpen(false)} />}
+
+      {/* Opens the ad's own page. Marked applied once the link opens. */}
       <TouchableOpacity
         style={[styles.applyBtn, applied && styles.applyBtnDone]}
         onPress={() => applyToJob(job.id, job.url)}
         activeOpacity={0.8}
         accessibilityRole="link"
-        accessibilityLabel={applied ? `Applied to ${job.title}. Open listing again` : `Apply for ${job.title}. Opens the listing`}
+        accessibilityLabel={applied ? `Applied to ${job.title}. Open the ad again` : `Open the ${job.title} ad on ${job.platform}`}
       >
-        <Ionicons name={applied ? 'checkmark-circle' : 'send'} size={15} color="#fff" />
-        <Text style={styles.applyText}>{applied ? 'Applied' : 'Apply Now'}</Text>
+        <Ionicons name={applied ? 'checkmark-circle' : 'open-outline'} size={15} color={applied ? colors.successText : colors.primary} />
+        <Text style={[styles.openText, applied && { color: colors.successText }]}>{applied ? 'Applied · open ad again' : `Open the ad on ${job.platform}`}</Text>
       </TouchableOpacity>
 
       {/* Source credit: required by Jobicy's terms, and honest about where the listing lives. */}
@@ -283,18 +384,36 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: font.w500,
   },
+  tailorBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingVertical: 12,
+    minHeight: 48,
+    marginBottom: 8,
+  },
   applyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.primary,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
     borderRadius: 12,
-    paddingVertical: 11,
+    paddingVertical: 10,
     minHeight: 44,
   },
   applyBtnDone: {
-    backgroundColor: colors.successText,
+    borderColor: colors.successText,
+    backgroundColor: colors.successBg,
+  },
+  openText: {
+    fontSize: 14,
+    fontFamily: font.w700,
+    color: colors.primary,
   },
   applyText: {
     fontSize: 14,
@@ -305,5 +424,28 @@ const styles = StyleSheet.create({
   matchBox: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 10, gap: 2 },
   matchScore: { fontSize: 13, fontFamily: font.w800 },
   matchLine: { fontSize: 12, fontFamily: font.w400, color: colors.text },
+  contactBox: {
+    backgroundColor: colors.bg, borderRadius: 12, padding: 12, marginBottom: 10, gap: 8,
+  },
+  contactHeading: { fontSize: 12, fontFamily: font.w700, color: colors.text },
+  contactRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', minHeight: 24 },
+  contactText: { fontSize: 13, fontFamily: font.w500, color: colors.text, flexShrink: 1 },
+  contactLink: { color: colors.primary, fontFamily: font.w600, textDecorationLine: 'underline' },
+  contactStrong: { fontFamily: font.w700 },
+  contactBtns: { flexDirection: 'row', gap: 6, marginLeft: 'auto' },
+  smallBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface,
+    borderRadius: 999, paddingHorizontal: 12, minHeight: 32, justifyContent: 'center',
+  },
+  waBtn: { backgroundColor: '#1F9D55', borderColor: '#1F9D55' },
+  smallBtnText: { fontSize: 12, fontFamily: font.w700, color: colors.text },
+  howTo: { fontSize: 12, fontFamily: font.w400, color: colors.muted, lineHeight: 17 },
+  noteRow: {
+    flexDirection: 'row', gap: 6, alignItems: 'flex-start',
+    backgroundColor: colors.draftBg, borderRadius: 10, padding: 10, marginBottom: 10,
+  },
+  noteText: { fontSize: 12, fontFamily: font.w500, color: colors.draftText, flex: 1, lineHeight: 17 },
+  metaLine: { fontSize: 11, fontFamily: font.w600, color: colors.muted, marginBottom: 10 },
   sourceCredit: { fontSize: 11, fontFamily: font.w400, color: colors.muted, textAlign: 'center', marginTop: 8 },
 });

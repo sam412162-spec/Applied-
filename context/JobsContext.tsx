@@ -1,7 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { MOCK_JOBS, type Job } from '../data/jobs';
+import { CAPE_TOWN_JOBS, type Job } from '../data/jobs';
 import { fetchJobs } from '../lib/jobs';
-import { mapDbJob } from '../utils/jobs';
+import { mapDbJob, withPostedLabel } from '../utils/jobs';
 import { useAuth } from './AuthContext';
 
 interface JobsContextType {
@@ -23,8 +23,8 @@ export function JobsProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     const id = ++requestId.current;
     if (isGuest) {
-      // No backend involved in guest mode — just the bundled sample listings.
-      setJobs(MOCK_JOBS);
+      // No backend involved in guest mode: the bundled snapshot of real Cape Town ads.
+      setJobs(CAPE_TOWN_JOBS.map(withPostedLabel));
       setError(null);
       setLoading(false);
       return;

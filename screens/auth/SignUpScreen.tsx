@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import BrandMark from '../../components/BrandMark';
+import SocialAuthButtons from '../../components/SocialAuthButtons';
 import { useAuth } from '../../context/AuthContext';
 
 import { colors, font } from '../../theme';
@@ -75,6 +76,8 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
             <Text style={styles.errorText}>{error}</Text>
           </View>
         )}
+
+        <SocialAuthButtons mode="signup" onError={setError} />
 
         <View style={styles.field}>
           <Text style={styles.label}>Full Name</Text>
@@ -166,7 +169,7 @@ export default function SignUpScreen({ onGoSignIn }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   inner: { flexGrow: 1, paddingHorizontal: 28, justifyContent: 'center', paddingVertical: 40 },
-  logoBlock: { alignItems: 'center', marginBottom: 32 },
+  logoBlock: { alignItems: 'center', marginBottom: 24 },
   appName: { fontSize: 26, fontFamily: font.w800, color: colors.text, letterSpacing: -0.5 },
   tagline: { fontSize: 13, fontFamily: font.w400, color: colors.placeholder, marginTop: 2 },
   heading: { fontSize: 22, fontFamily: font.w800, color: colors.text, marginBottom: 20 },

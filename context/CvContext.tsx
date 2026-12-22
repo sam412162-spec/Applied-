@@ -3,12 +3,17 @@ import { createContext, ReactNode, useContext, useEffect, useState } from 'react
 import { useAuth } from './AuthContext';
 import { findSkills } from '../utils/cvMatch';
 
-// The CV stays on this device. We keep only the file name and the skills
-// found in it, never the file or its full text.
+// The CV stays on this device. We keep the file name, the skills found in it
+// and its text (so the app can tailor the CV and write cover letters). None of
+// it is uploaded anywhere.
+const MAX_TEXT = 30000;
+
 export interface CvSummary {
   fileName: string;
   skills: string[];
   addedAt: string;
+  /** Plain text of the CV. Missing for CVs added before tailoring existed. */
+  text?: string;
 }
 
 interface CvContextType {
@@ -45,7 +50,7 @@ export function CvProvider({ children }: { children: ReactNode }) {
 
   const saveFromText = async (fileName: string, text: string) => {
     const skills = findSkills(text);
-    await store({ fileName, skills, addedAt: new Date().toISOString() });
+    await store({ fileName, skills, addedAt: new Date().toISOString(), text: text.slice(0, MAX_TEXT) });
     return skills.length;
   };
 

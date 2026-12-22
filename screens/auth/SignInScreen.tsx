@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -11,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import BrandMark from '../../components/BrandMark';
+import SocialAuthButtons from '../../components/SocialAuthButtons';
 import { useAuth } from '../../context/AuthContext';
 
 import { colors, font } from '../../theme';
@@ -39,7 +41,7 @@ export default function SignInScreen({ onGoSignUp }: Props) {
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.inner}>
+      <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         {/* Logo */}
         <View style={styles.logoBlock}>
           <View style={{ marginBottom: 10 }}>
@@ -57,6 +59,8 @@ export default function SignInScreen({ onGoSignUp }: Props) {
             <Text style={styles.errorText}>{error}</Text>
           </View>
         )}
+
+        <SocialAuthButtons mode="signin" onError={setError} />
 
         <View style={styles.field}>
           <Text style={styles.label}>Email</Text>
@@ -127,15 +131,15 @@ export default function SignInScreen({ onGoSignUp }: Props) {
           <Text style={styles.guestBtnText}>Continue as Guest (test mode)</Text>
         </TouchableOpacity>
         <Text style={styles.guestHint}>No account needed. Your test data stays on this device only.</Text>
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  inner: { flex: 1, paddingHorizontal: 28, justifyContent: 'center' },
-  logoBlock: { alignItems: 'center', marginBottom: 36 },
+  inner: { flexGrow: 1, paddingHorizontal: 28, justifyContent: 'center', paddingVertical: 40 },
+  logoBlock: { alignItems: 'center', marginBottom: 24 },
   appName: { fontSize: 26, fontFamily: font.w800, color: colors.text, letterSpacing: -0.5 },
   tagline: { fontSize: 13, fontFamily: font.w400, color: colors.placeholder, marginTop: 2 },
   heading: { fontSize: 22, fontFamily: font.w800, color: colors.text, marginBottom: 20 },

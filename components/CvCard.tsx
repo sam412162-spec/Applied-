@@ -21,7 +21,7 @@ const MAX_PASTE = 30000;
 
 function foundMessage(count: number): [string, string] {
   return count > 0
-    ? ['CV added', `We found ${count} skill${count === 1 ? '' : 's'}. Live search results now show how well each job matches.`]
+    ? ['CV added', `We found ${count} skill${count === 1 ? '' : 's'}. Tap any job to tailor your CV and cover letter for it.`]
     : ['CV added, no skills found', "We couldn't spot skills we know in it. Try pasting the skills section instead."];
 }
 
