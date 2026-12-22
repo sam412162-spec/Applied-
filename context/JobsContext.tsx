@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { CAPE_TOWN_JOBS, type Job } from '../data/jobs';
+import { CAPE_TOWN_JOBS, MORE_JOB_SEARCHES, type Job } from '../data/jobs';
 import { fetchJobs } from '../lib/jobs';
 import { mapDbJob, withPostedLabel } from '../utils/jobs';
 import { useAuth } from './AuthContext';
@@ -23,8 +23,9 @@ export function JobsProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     const id = ++requestId.current;
     if (isGuest) {
-      // No backend involved in guest mode: the bundled snapshot of real Cape Town ads.
-      setJobs(CAPE_TOWN_JOBS.map(withPostedLabel));
+      // No backend involved in guest mode: the bundled snapshot of real Cape Town ads,
+      // plus live-search links for categories we don't have a hand-checked ad for yet.
+      setJobs([...CAPE_TOWN_JOBS, ...MORE_JOB_SEARCHES].map(withPostedLabel));
       setError(null);
       setLoading(false);
       return;

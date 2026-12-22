@@ -185,7 +185,7 @@ export default function HomeScreen() {
         onRefresh={reload}
         ListHeaderComponent={
           jobs.length > 0 ? (
-            <Text style={styles.sampleNote}>Real Cape Town ads, checked {shortDate(LISTINGS_CHECKED_ON)}. Each card opens the exact ad. Ads close, so check the date before you apply.</Text>
+            <Text style={styles.sampleNote}>Real Cape Town ads, checked {shortDate(LISTINGS_CHECKED_ON)}, plus live searches for job types we don't have a checked ad for yet. A card marked "live search" opens current results, not one fixed ad — others open the exact ad, so check the date before you apply.</Text>
           ) : undefined
         }
         ListEmptyComponent={
