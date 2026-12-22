@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useCv } from '../context/CvContext';
 import { pickAndReadCv } from '../lib/cvFile';
+import { CvPhotoError, pickAndReadCvPhoto } from '../lib/cvPhoto';
 import { CvReadError } from '../utils/cvText';
 import { confirmAction, showMessage } from '../utils/dialog';
 import { colors, font, radius } from '../theme';
@@ -28,8 +29,10 @@ function foundMessage(count: number): [string, string] {
 export default function CvCard() {
   const { cv, saveFromText, removeSkill, clear } = useCv();
   const [busy, setBusy] = useState(false);
+  const [readingPhoto, setReadingPhoto] = useState(false);
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState('');
+  const [fromPhoto, setFromPhoto] = useState(false);
 
   const upload = async () => {
     if (busy) return;
@@ -49,6 +52,27 @@ export default function CvCard() {
     }
   };
 
+  const uploadPhoto = async () => {
+    if (readingPhoto) return;
+    setReadingPhoto(true);
+    try {
+      const picked = await pickAndReadCvPhoto();
+      if (!picked) return;
+      // OCR is never perfect, so hand it to the paste box for a quick check
+      // instead of saving it straight away.
+      setPasted(picked.text);
+      setFromPhoto(true);
+      setPasting(true);
+    } catch (e) {
+      showMessage(
+        "Couldn't read that photo",
+        e instanceof CvPhotoError ? e.message : 'Something went wrong reading that photo. Try again, or paste your CV text instead.',
+      );
+    } finally {
+      setReadingPhoto(false);
+    }
+  };
+
   const savePasted = async () => {
     const text = pasted.trim();
     if (text.length < 20) {
@@ -57,7 +81,8 @@ export default function CvCard() {
     }
     setPasting(false);
     setPasted('');
-    const count = await saveFromText('Pasted text', text);
+    const count = await saveFromText(fromPhoto ? 'Photo' : 'Pasted text', text);
+    setFromPhoto(false);
     showMessage(...foundMessage(count));
   };
 
@@ -121,14 +146,29 @@ export default function CvCard() {
           <Text style={styles.secondaryText}>Paste text</Text>
         </TouchableOpacity>
       </View>
+      <TouchableOpacity
+        style={[styles.photoBtn, readingPhoto && { opacity: 0.7 }]}
+        onPress={uploadPhoto}
+        disabled={readingPhoto}
+        accessibilityRole="button"
+        accessibilityLabel="Read CV from a photo"
+      >
+        {readingPhoto ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="camera-outline" size={18} color={colors.primary} />}
+        <Text style={styles.photoText}>{readingPhoto ? 'Reading the photo…' : 'Or read it from a photo or screenshot'}</Text>
+      </TouchableOpacity>
       <Text style={styles.privacy}>
-        Read on this phone only. We keep the file name and skills, never the file.
+        Read on this phone only — photos included. We keep the file name and skills, never the file or photo.
       </Text>
 
       <Modal visible={pasting} transparent animationType="fade" onRequestClose={() => setPasting(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
           <View style={styles.sheet}>
-            <Text style={styles.title}>Paste your CV</Text>
+            <Text style={styles.title}>{fromPhoto ? 'Check what we read from your photo' : 'Paste your CV'}</Text>
+            {fromPhoto && (
+              <Text style={styles.label}>
+                Photo text recognition makes mistakes, especially with handwriting — fix anything that's wrong before saving.
+              </Text>
+            )}
             <TextInput
               style={styles.pasteInput}
               multiline
@@ -139,14 +179,14 @@ export default function CvCard() {
               placeholderTextColor={colors.placeholder}
               textAlignVertical="top"
               accessibilityLabel="CV text"
-              autoFocus
+              autoFocus={!fromPhoto}
             />
             <View style={styles.actions}>
-              <TouchableOpacity style={styles.secondaryBtn} onPress={() => { setPasting(false); setPasted(''); }} accessibilityRole="button">
+              <TouchableOpacity style={styles.secondaryBtn} onPress={() => { setPasting(false); setPasted(''); setFromPhoto(false); }} accessibilityRole="button">
                 <Text style={styles.secondaryText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.primaryBtn} onPress={savePasted} accessibilityRole="button">
-                <Text style={styles.primaryText}>Find skills</Text>
+                <Text style={styles.primaryText}>{fromPhoto ? 'Looks good, save' : 'Find skills'}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -190,6 +230,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface,
   },
   secondaryText: { color: colors.primary, fontSize: 14, fontFamily: font.w700 },
+  photoBtn: {
+    flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 14, minHeight: 44, marginTop: 10, borderWidth: 1, borderColor: colors.border,
+  },
+  photoText: { color: colors.primary, fontSize: 13, fontFamily: font.w700 },
   privacy: { fontSize: 12, fontFamily: font.w400, color: colors.muted, marginTop: 10 },
   backdrop: { flex: 1, backgroundColor: 'rgba(16,24,40,0.5)', justifyContent: 'center', padding: 20 },
   sheet: { backgroundColor: colors.surface, borderRadius: 20, padding: 20, gap: 12 },
