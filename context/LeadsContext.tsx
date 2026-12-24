@@ -3,7 +3,8 @@ import { createContext, ReactNode, useContext, useEffect, useState } from 'react
 import { useAuth } from './AuthContext';
 
 // A "lead" is a job post the person found themselves somewhere we can't
-// search (mainly Facebook/Instagram) and pasted a link to. Stored on this
+// search (mainly Facebook/Instagram): a link they pasted, or the ad itself
+// from a file, picture or pasted text (then url is empty and note holds the ad). Stored on this
 // device only, keyed by user id, same pattern as saved jobs and the CV.
 export interface Lead {
   id: string;

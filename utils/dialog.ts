@@ -3,9 +3,18 @@ import { Alert, Platform } from 'react-native';
 // react-native-web's Alert.alert does nothing, so the web tester build
 // needs the browser's own dialogs.
 
+type Host = (title: string, message: string) => void;
+let host: Host | null = null;
+
+/** Set by MessageHost so web messages show as the app's own card. */
+export function setMessageHost(h: Host | null) {
+  host = h;
+}
+
 export function showMessage(title: string, message: string) {
   if (Platform.OS === 'web') {
-    window.alert(`${title}\n\n${message}`);
+    if (host) host(title, message);
+    else window.alert(`${title}\n\n${message}`);
     return;
   }
   Alert.alert(title, message);

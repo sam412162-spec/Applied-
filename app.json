@@ -44,8 +44,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Applied opens your photos only so you can choose a picture of your CV or cover letter. The picture is sent once to be read, then discarded. It is never stored.",
-          "cameraPermission": "Applied uses your camera only to take a picture of your CV or cover letter so it can read the text. The picture is sent once to be read, then discarded. It is never stored.",
+          "photosPermission": "Applied opens your photos only so you can choose a picture of your CV, cover letter or a job ad. The picture is read once, then discarded. It is never stored.",
+          "cameraPermission": "Applied uses your camera only to take a picture of your CV, cover letter or a job ad so it can read the text. The picture is read once, then discarded. It is never stored.",
           "microphonePermission": false
         }
       ]
