@@ -48,7 +48,10 @@ const SOURCE_ICON: Record<Lead['source'], string> = {
 };
 
 export default function LeadCard({ lead, onRemove }: { lead: Lead; onRemove: (id: string) => void }) {
-  const color = SOURCE_COLOR[lead.source];
+  const fromAd = !lead.url;
+  const color = fromAd ? colors.primary : SOURCE_COLOR[lead.source];
+  const badge = fromAd ? 'Job ad' : lead.source === 'Other' ? 'Link' : lead.source;
+  const icon = fromAd ? 'document-text-outline' : SOURCE_ICON[lead.source];
   const [kitOpen, setKitOpen] = useState(false);
 
   const open = async () => {
@@ -67,8 +70,8 @@ export default function LeadCard({ lead, onRemove }: { lead: Lead; onRemove: (id
     <View style={styles.card}>
       <View style={styles.topRow}>
         <View style={[styles.badge, { backgroundColor: color + '18' }]}>
-          <Ionicons name={SOURCE_ICON[lead.source] as any} size={13} color={color} />
-          <Text style={[styles.badgeText, { color }]}>{lead.source}</Text>
+          <Ionicons name={icon as any} size={13} color={color} />
+          <Text style={[styles.badgeText, { color }]}>{badge}</Text>
         </View>
         <TouchableOpacity onPress={remove} hitSlop={12} accessibilityRole="button" accessibilityLabel="Remove this lead">
           <Ionicons name="trash-outline" size={18} color={colors.danger} />
@@ -79,7 +82,7 @@ export default function LeadCard({ lead, onRemove }: { lead: Lead; onRemove: (id
           <Image source={{ uri: lead.image }} style={styles.image} />
         ) : (
           <View style={[styles.image, styles.imageFallback]}>
-            <Ionicons name={SOURCE_ICON[lead.source] as any} size={20} color={color} />
+            <Ionicons name={icon as any} size={20} color={color} />
           </View>
         )}
         <View style={{ flex: 1 }}>

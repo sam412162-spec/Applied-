@@ -54,7 +54,7 @@ export default function SavedScreen() {
           <View>
             {leads.length > 0 && (
               <View style={{ marginBottom: 16 }}>
-                <Text style={styles.sectionLabel}>{plural(leads.length, 'lead')} from links you added</Text>
+                <Text style={styles.sectionLabel}>{plural(leads.length, 'job')} you added</Text>
                 {leads.map(lead => <LeadCard key={lead.id} lead={lead} onRemove={removeLead} />)}
               </View>
             )}

@@ -42,10 +42,11 @@ export default function AddLeadModal({ visible, onClose }: { visible: boolean; o
   // True when the ad's own text was read from a file or picture, or is being pasted.
   const [fromAd, setFromAd] = useState(false);
   const [reading, setReading] = useState<Source | null>(null);
+  const [readOnPhone, setReadOnPhone] = useState(false);
 
   const reset = () => {
     setStep('url'); setUrl(''); setTitle(''); setNote(''); setImage(undefined);
-    setChecking(false); setAutoFilled(false); setSaving(false); setFromAd(false); setReading(null);
+    setChecking(false); setAutoFilled(false); setSaving(false); setFromAd(false); setReading(null); setReadOnPhone(false);
   };
 
   const close = () => { reset(); onClose(); };
@@ -77,9 +78,11 @@ export default function AddLeadModal({ visible, onClose }: { visible: boolean; o
         ? await pickAndReadCv('job ad')
         : source === 'camera' ? await takeAndReadCvPhoto('job ad') : await pickAndReadCvPhoto('job ad');
       if (!picked) return;
-      const bits = parseJobAd(picked.text);
-      setTitle(bits.title);
-      setNote(picked.text.trim());
+      const combined = step === 'details' && fromAd ? [note.trim(), picked.text.trim()].filter(Boolean).join('\n\n') : picked.text.trim();
+      const bits = parseJobAd(combined);
+      if (!(step === 'details' && title.trim())) setTitle(bits.title);
+      setNote(combined);
+      setReadOnPhone(r => r || ('onDevice' in picked && !!picked.onDevice));
       setFromAd(true);
       setAutoFilled(!!bits.title);
       setStep('details');
@@ -147,7 +150,7 @@ export default function AddLeadModal({ visible, onClose }: { visible: boolean; o
               </TouchableOpacity>
 
               <Text style={[styles.label, { marginTop: 12 }]}>Or add the ad itself</Text>
-              <Text style={styles.help}>A PDF or Word file of the ad, a screenshot, or a picture of a printed ad.</Text>
+              <Text style={styles.help}>A PDF or Word file of the ad, or one or more screenshots in order. Long ad? Pick all the screenshots at once.</Text>
               <View style={styles.sources}>
                 {SOURCES.map(src => (
                   <TouchableOpacity
@@ -173,7 +176,11 @@ export default function AddLeadModal({ visible, onClose }: { visible: boolean; o
             <>
               {fromAd ? (
                 <Text style={styles.help}>
-                  {note ? 'Check the job title and the ad text we read. Fix anything that came out wrong.' : 'Add the job title and paste the ad below.'}
+                  {!note
+                    ? 'Add the job title and paste the ad below.'
+                    : readOnPhone
+                      ? 'Read on this phone. Check the job title and every line of the ad, and fix or delete anything that looks wrong. Handwriting does not read well here.'
+                      : 'Check the job title and the ad text we read. Fix anything that came out wrong.'}
                 </Text>
               ) : !autoFilled && (
                 <Text style={styles.help}>
@@ -201,6 +208,16 @@ export default function AddLeadModal({ visible, onClose }: { visible: boolean; o
                 textAlignVertical="top"
                 accessibilityLabel="Note"
               />
+              {fromAd && (
+                <View style={styles.actions}>
+                  <TouchableOpacity style={[styles.secondaryBtn, { flex: 1 }]} onPress={() => readAd('photo')} disabled={!!reading} accessibilityRole="button">
+                    {reading ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.secondaryText}>Add another picture</Text>}
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.secondaryBtn} onPress={() => readAd('camera')} disabled={!!reading} accessibilityRole="button" accessibilityLabel="Take another picture">
+                    <Ionicons name="camera-outline" size={18} color={colors.primary} />
+                  </TouchableOpacity>
+                </View>
+              )}
               <View style={styles.actions}>
                 <TouchableOpacity style={styles.secondaryBtn} onPress={() => setStep('url')} accessibilityRole="button">
                   <Text style={styles.secondaryText}>Back</Text>

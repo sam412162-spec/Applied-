@@ -53,6 +53,8 @@ export default function DocumentCard({ kind, compact = false }: { kind: DocKind;
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState('');
   const [fromPhoto, setFromPhoto] = useState(false);
+  const [readOnPhone, setReadOnPhone] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const save = async (fileName: string, text: string) => {
     if (kind === 'cv') {
@@ -78,6 +80,7 @@ export default function DocumentCard({ kind, compact = false }: { kind: DocKind;
       // Reading a picture is never perfect, so show it for a quick check first.
       setPasted(picked.text);
       setFromPhoto(true);
+      setReadOnPhone(!!picked.onDevice);
       setPasting(true);
     } catch (e) {
       const known = e instanceof CvReadError || e instanceof CvPhotoError;
@@ -87,6 +90,22 @@ export default function DocumentCard({ kind, compact = false }: { kind: DocKind;
       );
     } finally {
       setBusy(null);
+    }
+  };
+
+  /** Reads more pictures (the next pages) and adds their text after what's there. */
+  const addMore = async (source: 'photo' | 'camera') => {
+    if (adding) return;
+    setAdding(true);
+    try {
+      const picked = source === 'camera' ? await takeAndReadCvPhoto(words.label) : await pickAndReadCvPhoto(words.label);
+      if (!picked) return;
+      setPasted(prev => [prev.trim(), picked.text.trim()].filter(Boolean).join('\n\n'));
+      setReadOnPhone(r => r || !!picked.onDevice);
+    } catch (e) {
+      showMessage("Couldn't read that picture", e instanceof CvPhotoError ? e.message : 'Something went wrong. Try again, or paste the text instead.');
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -195,7 +214,11 @@ export default function DocumentCard({ kind, compact = false }: { kind: DocKind;
               {fromPhoto ? 'Check what we read from your picture' : kind === 'cv' ? 'Paste your CV' : 'Paste your cover letter'}
             </Text>
             {fromPhoto && (
-              <Text style={styles.label}>It can still misread a word here and there. Fix anything that's wrong before saving.</Text>
+              <Text style={styles.label}>
+                {readOnPhone
+                  ? 'Read on this phone. Typed text reads well, handwriting does not, so check every line and fix or delete anything that looks wrong.'
+                  : "It can still misread a word here and there. Fix anything that's wrong before saving."}
+              </Text>
             )}
             <TextInput
               style={styles.pasteInput}
@@ -209,8 +232,18 @@ export default function DocumentCard({ kind, compact = false }: { kind: DocKind;
               accessibilityLabel={kind === 'cv' ? 'CV text' : 'Cover letter text'}
               autoFocus={!fromPhoto}
             />
+            {fromPhoto && (
+              <View style={styles.actions}>
+                <TouchableOpacity style={[styles.secondaryBtn, { flex: 1 }]} onPress={() => addMore('photo')} disabled={adding} accessibilityRole="button">
+                  {adding ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.secondaryText}>Add another picture</Text>}
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.secondaryBtn} onPress={() => addMore('camera')} disabled={adding} accessibilityRole="button" accessibilityLabel="Take another picture">
+                  <Ionicons name="camera-outline" size={18} color={colors.primary} />
+                </TouchableOpacity>
+              </View>
+            )}
             <View style={styles.actions}>
-              <TouchableOpacity style={styles.secondaryBtn} onPress={() => { setPasting(false); setPasted(''); setFromPhoto(false); }} accessibilityRole="button">
+              <TouchableOpacity style={styles.secondaryBtn} onPress={() => { setPasting(false); setPasted(''); setFromPhoto(false); setReadOnPhone(false); }} accessibilityRole="button">
                 <Text style={styles.secondaryText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.primaryBtn} onPress={savePasted} accessibilityRole="button">
