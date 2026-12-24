@@ -1,4 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
+import { Linking, Platform } from 'react-native';
+import { askFirst } from '../utils/dialog';
 
 export class CvPhotoError extends Error {}
 
@@ -65,27 +67,82 @@ async function readCvPhoto(uri: string): Promise<string> {
   return data.text as string;
 }
 
-/**
- * Lets the user pick a photo or screenshot of their CV and reads whatever
- * text is in it, so they can review and fix it before saving. The photo is
- * sent once to read it, then discarded — never stored.
- */
-export async function pickAndReadCvPhoto(): Promise<PickedCvPhoto | null> {
-  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) {
-    throw new CvPhotoError('We need permission to open your photos to read a CV from one.');
-  }
+/** Which document a photo is of, for the words in messages. */
+export type DocLabel = 'CV' | 'cover letter';
 
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
-    quality: 1,
-  });
+/** Why the app asks for the camera. Shown before the system prompt, and the same wording is in app.json. */
+export const CAMERA_REASON =
+  'Applied uses your camera only to take a picture of your CV or cover letter so it can read the text. The picture is sent once to be read, then discarded. It is never stored.';
+
+/** Why the app asks for photos. Shown before the system prompt, and the same wording is in app.json. */
+export const PHOTOS_REASON =
+  'Applied opens your photos only so you can choose a picture of your CV or cover letter. The picture you choose is sent once to be read, then discarded. It is never stored.';
+
+async function readPicked(result: ImagePicker.ImagePickerResult, label: DocLabel): Promise<PickedCvPhoto | null> {
   if (result.canceled || !result.assets?.length) return null;
   const asset = result.assets[0];
-
   const text = await readCvPhoto(asset.uri);
   if (text.replace(/\s/g, '').length < 20) {
-    throw new CvPhotoError("We couldn't find much text in that photo. Try a clearer, well-lit one, or paste the text instead.");
+    throw new CvPhotoError(`We couldn't find much text in that photo. Try a clearer, well-lit picture of your ${label}, or paste the text instead.`);
   }
-  return { fileName: asset.fileName || 'Photo', text };
+  return { fileName: asset.fileName || (label === 'CV' ? 'Photo of CV' : 'Photo of cover letter'), text };
+}
+
+/** Says why, then asks for a permission. Resolves false when the person says no. */
+async function permit(
+  get: () => Promise<ImagePicker.PermissionResponse>,
+  request: () => Promise<ImagePicker.PermissionResponse>,
+  title: string,
+  reason: string,
+  blockedMessage: string,
+): Promise<boolean> {
+  // The browser asks by itself when it needs to.
+  if (Platform.OS === 'web') return true;
+  const now = await get();
+  if (now.granted) return true;
+  if (!now.canAskAgain) {
+    const open = await askFirst(title, `${reason}\n\n${blockedMessage}`, 'Open Settings');
+    if (open) Linking.openSettings().catch(() => {});
+    return false;
+  }
+  const go = await askFirst(title, reason, 'Continue');
+  if (!go) return false;
+  return (await request()).granted;
+}
+
+/**
+ * Lets the user pick a photo or screenshot of their CV or cover letter and
+ * reads whatever text is in it, so they can review and fix it before saving.
+ * The photo is sent once to read it, then discarded, never stored.
+ */
+export async function pickAndReadCvPhoto(label: DocLabel = 'CV'): Promise<PickedCvPhoto | null> {
+  const ok = await permit(
+    ImagePicker.getMediaLibraryPermissionsAsync,
+    ImagePicker.requestMediaLibraryPermissionsAsync,
+    'Allow access to your photos?',
+    PHOTOS_REASON,
+    'Photos are switched off for Applied. Turn them on in Settings, or upload a file instead.',
+  );
+  if (!ok) return null;
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+  return readPicked(result, label);
+}
+
+/** Opens the camera so the person can take a picture of their CV or cover letter, then reads it. */
+export async function takeAndReadCvPhoto(label: DocLabel = 'CV'): Promise<PickedCvPhoto | null> {
+  const ok = await permit(
+    ImagePicker.getCameraPermissionsAsync,
+    ImagePicker.requestCameraPermissionsAsync,
+    'Allow camera access?',
+    CAMERA_REASON,
+    'The camera is switched off for Applied. Turn it on in Settings, or upload a photo instead.',
+  );
+  if (!ok) return null;
+  let result: ImagePicker.ImagePickerResult;
+  try {
+    result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+  } catch {
+    throw new CvPhotoError('The camera could not open on this device. Upload a photo or a file instead.');
+  }
+  return readPicked(result, label);
 }

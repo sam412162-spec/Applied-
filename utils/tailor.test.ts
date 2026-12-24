@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unzipSync, strFromU8 } from 'fflate';
-import { cleanRequirement, coverLetter, inSentence, jobKeywords, personFromCv, tailoredCv, termInCv, usableKeywords, whatsAppMessage } from './tailor.ts';
+import { cleanRequirement, coverLetter, inSentence, jobKeywords, letterBody, ownLetter, personFromCv, tailoredCv, termInCv, usableKeywords, whatsAppMessage } from './tailor.ts';
 import { docxToText } from './cvText.ts';
 import { safeFileName, textToDocx } from './docx.ts';
 import { CAPE_TOWN_JOBS } from '../data/jobs.ts';
@@ -97,4 +97,39 @@ test('Word file opens and holds the text', () => {
   assert.match(strFromU8(files['word/document.xml']), /A &amp; B &lt;ok&gt;/);
   assert.equal(docxToText(bytes).trim(), 'AYANDA MOKOENA\nKEY SKILLS\n• Waitering\nA & B <ok>');
   assert.equal(safeFileName('CV: Waiter/Waitress @ Tomo'), 'CV Waiter Waitress Tomo');
+});
+
+const MY_LETTER = `Ayanda Mokoena
+072 123 4567
+
+3 March 2026
+
+Dear Sir or Madam,
+
+Re: Waitress position
+
+I have three years of table service in busy Cape Town restaurants and I love working with people.
+
+Kind regards,
+Ayanda Mokoena`;
+
+test('own letter keeps the person\'s words and sign-off, with a new greeting and Re line', () => {
+  assert.equal(
+    letterBody(MY_LETTER),
+    'I have three years of table service in busy Cape Town restaurants and I love working with people.\n\nKind regards,\nAyanda Mokoena',
+  );
+  const out = ownLetter(
+    { title: 'Waiter', ref: 'W12', contact: { person: 'Ms Jacobs' } },
+    { name: 'Ayanda Mokoena', email: 'ayanda.m@example.com' },
+    MY_LETTER,
+    new Date(2026, 11, 24),
+  );
+  assert.match(out, /^Ayanda Mokoena\nayanda\.m@example\.com\n\n24 December 2026\n\nDear Ms Jacobs,\n\nRe: Application for Waiter \(ref W12\)\n\nI have three years/);
+  assert.ok(!out.includes('Sir or Madam'));
+  assert.ok(!out.includes('Waitress position'));
+  assert.ok(out.endsWith('Kind regards,\nAyanda Mokoena'));
+});
+
+test('a letter with no greeting is used whole', () => {
+  assert.equal(letterBody('I would like to apply.\n\nThanks,\nSam'), 'I would like to apply.\n\nThanks,\nSam');
 });

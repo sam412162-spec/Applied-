@@ -10,7 +10,7 @@ import { fetchProfile, type Profile } from '../lib/profile';
 import { guestFetchProfile } from '../lib/guestStore';
 import { copyOrShare, saveAsWord } from '../lib/exportFile';
 import { mailtoHref, whatsAppHref } from '../utils/contact';
-import { coverLetter, jobKeywords, LETTER_STYLES, personFromCv, tailoredCv, usableKeywords, whatsAppMessage, type LetterStyle, type Person } from '../utils/tailor';
+import { coverLetter, jobKeywords, LETTER_STYLES, ownLetter, personFromCv, tailoredCv, usableKeywords, whatsAppMessage, type LetterStyle, type Person } from '../utils/tailor';
 import CvCard from './CvCard';
 import { colors, font } from '../theme';
 
@@ -34,14 +34,19 @@ function useProfile(): Profile | null {
 export default function ApplyKit({ job, visible, onClose }: { job: Job; visible: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { cv } = useCv();
+  const { cv, letter: ownLetterDoc } = useCv();
   const { applyToJob } = useSaved();
   const profile = useProfile();
   const cvText = cv?.text ?? '';
 
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<Tab>('letter');
-  const [letterStyle, setLetterStyle] = useState<LetterStyle>('direct');
+  const [letterStyle, setLetterStyle] = useState<LetterStyle>(ownLetterDoc ? 'own' : 'direct');
+  const styleChoices = LETTER_STYLES.filter(s => s.key !== 'own' || ownLetterDoc);
+  // Use their own letter when they add one, and fall back if they remove it.
+  useEffect(() => {
+    setLetterStyle(prev => (ownLetterDoc ? (prev === 'direct' ? 'own' : prev) : prev === 'own' ? 'direct' : prev));
+  }, [!!ownLetterDoc]);
   const [letter, setLetter] = useState('');
   const [cvOut, setCvOut] = useState('');
   const [edited, setEdited] = useState<Record<Tab, boolean>>({ letter: false, cv: false });
@@ -64,9 +69,13 @@ export default function ApplyKit({ job, visible, onClose }: { job: Job; visible:
   // Rebuild the drafts when the inputs change, unless the person has edited them.
   useEffect(() => {
     if (!cvText) return;
-    if (!edited.letter) setLetter(coverLetter(job, person, using, new Date(), letterStyle));
+    if (!edited.letter) {
+      setLetter(letterStyle === 'own' && ownLetterDoc
+        ? ownLetter(job, person, ownLetterDoc.text)
+        : coverLetter(job, person, using, new Date(), letterStyle === 'own' ? 'direct' : letterStyle));
+    }
     if (!edited.cv) setCvOut(tailoredCv(job, person, cvText, using));
-  }, [job, person, using, cvText, edited.letter, edited.cv, letterStyle]);
+  }, [job, person, using, cvText, edited.letter, edited.cv, letterStyle, ownLetterDoc]);
 
   const toggle = (term: string) =>
     setConfirmed(prev => {
@@ -177,7 +186,7 @@ export default function ApplyKit({ job, visible, onClose }: { job: Job; visible:
               {tab === 'letter' && (
                 <View style={styles.versionRow}>
                   <Text style={styles.versionLabel}>Version:</Text>
-                  {LETTER_STYLES.map(s => (
+                  {styleChoices.map(s => (
                     <TouchableOpacity
                       key={s.key}
                       style={[styles.versionChip, letterStyle === s.key && styles.versionChipOn]}
@@ -189,6 +198,9 @@ export default function ApplyKit({ job, visible, onClose }: { job: Job; visible:
                     </TouchableOpacity>
                   ))}
                 </View>
+              )}
+              {tab === 'letter' && !ownLetterDoc && (
+                <Text style={styles.hint}>Have your own cover letter? Add it under Your documents on Home and it shows up here as "My letter".</Text>
               )}
               <Text style={styles.hint}>Read it through and change anything that isn't right. You can type in the box.</Text>
               <TextInput
