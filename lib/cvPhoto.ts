@@ -2,6 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Linking, Platform } from 'react-native';
 import { askFirst } from '../utils/dialog';
 import { photoErrorMessage, readerIsOff } from '../utils/photoErrors';
+import { cleanReadText } from '../utils/ocrClean';
 
 /** True only when the browser knows it has no connection. Native apps can't tell cheaply, so say false. */
 const isOffline = () => Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -11,6 +12,10 @@ export class CvPhotoError extends Error {}
 export interface PickedCvPhoto {
   fileName: string;
   text: string;
+  /** True when the phone read it (the AI reader was off), so the person should check it closely. */
+  onDevice?: boolean;
+  /** How many pictures were read, in the order they were chosen. */
+  count?: number;
 }
 
 const READ_CV_PHOTO_URL = 'https://uhtgrkvbksemgnxyevsz.supabase.co/functions/v1/read-cv-photo';
@@ -72,24 +77,34 @@ async function readWithServer(uri: string, kind: DocLabel): Promise<string> {
  * The picture never leaves the device; only the reading engine is fetched
  * from a public CDN the first time.
  */
-async function readOnDevice(uri: string): Promise<string> {
+async function readOnDevice(uri: string, kind: DocLabel): Promise<string> {
   const Tesseract = await import('tesseract.js');
   const { data } = await Tesseract.recognize(uri, 'eng');
-  return data.text;
+  // Keep only lines the reader is fairly sure of; the rest is usually icons,
+  // smudges or handwriting it is guessing at.
+  const lines = (data.lines ?? []).filter(l => l.confidence >= 60).map(l => l.text);
+  const text = cleanReadText(lines.length ? lines.join('\n') : data.text);
+  if (data.confidence < 55 || text.replace(/\s/g, '').length < 20) {
+    throw new CvPhotoError(
+      `This picture looks handwritten or unclear, and the phone can't read that reliably yet. Use a clear screenshot or printed ${kind}, upload a PDF or Word file, or paste the text.`,
+    );
+  }
+  return text;
 }
 
 /**
  * The text in a picture of a CV, cover letter or job ad. Uses the AI reader
  * when it's online; when it isn't, the web version reads it on the device.
  */
-export async function readPictureText(uri: string, kind: DocLabel): Promise<string> {
+export async function readPictureText(uri: string, kind: DocLabel): Promise<{ text: string; onDevice: boolean }> {
   try {
-    return await readWithServer(uri, kind);
+    return { text: await readWithServer(uri, kind), onDevice: false };
   } catch (e) {
     if (!(e instanceof ReaderOff) || Platform.OS !== 'web') throw e;
     try {
-      return await readOnDevice(uri);
-    } catch {
+      return { text: await readOnDevice(uri, kind), onDevice: true };
+    } catch (err) {
+      if (err instanceof CvPhotoError) throw err;
       throw new CvPhotoError(`We couldn't read that picture. Try a clearer screenshot of the ${kind}, upload a PDF or Word file, or paste the text instead.`);
     }
   }
@@ -108,12 +123,28 @@ export const PHOTOS_REASON =
 
 async function readPicked(result: ImagePicker.ImagePickerResult, label: DocLabel): Promise<PickedCvPhoto | null> {
   if (result.canceled || !result.assets?.length) return null;
-  const asset = result.assets[0];
-  const text = await readPictureText(asset.uri, label);
+  // Read every picture, in the order they were chosen, as one document.
+  const parts: string[] = [];
+  let onDevice = false;
+  for (const [i, asset] of result.assets.entries()) {
+    try {
+      const read = await readPictureText(asset.uri, label);
+      parts.push(read.text.trim());
+      onDevice = onDevice || read.onDevice;
+    } catch (e) {
+      if (result.assets.length > 1 && e instanceof CvPhotoError) {
+        throw new CvPhotoError(`Picture ${i + 1} of ${result.assets.length}: ${e.message}`);
+      }
+      throw e;
+    }
+  }
+  const text = parts.filter(Boolean).join('\n\n');
   if (text.replace(/\s/g, '').length < 20) {
     throw new CvPhotoError(`We couldn't find much text in that picture. Try a clearer, well-lit picture of the ${label}, or paste the text instead.`);
   }
-  return { fileName: asset.fileName || `Picture of ${label}`, text };
+  const n = result.assets.length;
+  const fileName = n > 1 ? `${n} pictures of ${label}` : result.assets[0].fileName || `Picture of ${label}`;
+  return { fileName, text, onDevice, count: n };
 }
 
 /** Says why, then asks for a permission. Resolves false when the person says no. */
@@ -152,7 +183,14 @@ export async function pickAndReadCvPhoto(label: DocLabel = 'CV'): Promise<Picked
     'Photos are switched off for Applied. Turn them on in Settings, or upload a file instead.',
   );
   if (!ok) return null;
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+  // Several pictures at once, kept in the order they're tapped (a long ad or a CV over a few screenshots).
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    quality: 1,
+    allowsMultipleSelection: true,
+    selectionLimit: 0,
+    orderedSelection: true,
+  });
   return readPicked(result, label);
 }
 

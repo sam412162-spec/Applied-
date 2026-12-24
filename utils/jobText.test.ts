@@ -31,3 +31,7 @@ test('a short pasted ad still finds a title and phone', () => {
 test('no title found gives an empty title for the person to fill in', () => {
   assert.equal(parseJobAd('apply now.\nhttps://example.com').title, '');
 });
+
+test('a title that wraps onto two lines is joined', () => {
+  assert.equal(parseJobAd('Full Time\nStaff Accountant (Monthly\nAccounting)\nRemote, South Africa').title, 'Staff Accountant (Monthly Accounting)');
+});

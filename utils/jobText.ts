@@ -1,3 +1,5 @@
+import { decodeEntities } from './ocrClean.ts';
+
 // Reads the useful bits out of a job ad's text (from a PDF, a Word file, a
 // picture or pasted text). Best effort: the person checks the title before
 // saving, and the full text is kept so tailoring can use every word of it.
@@ -29,7 +31,14 @@ function looksLikeTitle(l: string): boolean {
 }
 
 export function parseJobAd(text: string): JobAdBits {
-  const lines = text.replace(/\r/g, '').split('\n').map(cleanLine).filter(Boolean);
+  const raw = decodeEntities(text).replace(/\r/g, '').split('\n').map(cleanLine).filter(Boolean);
+  // A title that wraps onto the next line, like "Staff Accountant (Monthly" + "Accounting)".
+  const lines: string[] = [];
+  for (const l of raw) {
+    const prev = lines[lines.length - 1];
+    if (prev && prev.split('(').length > prev.split(')').length) lines[lines.length - 1] = `${prev} ${l}`;
+    else lines.push(l);
+  }
   const head = lines.slice(0, 25);
   const title =
     head.find(l => looksLikeTitle(l) && ROLE_WORDS.test(l)) ??
