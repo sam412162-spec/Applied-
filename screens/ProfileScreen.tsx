@@ -51,7 +51,7 @@ function defaultProfile(userId: string, fallbackName?: string): Profile {
 }
 
 export default function ProfileScreen() {
-  const { user, isGuest, signOut } = useAuth();
+  const { user, isGuest, signOut, startFresh } = useAuth();
   const { savedIds, appliedIds } = useSaved();
   const { jobs } = useJobs();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -130,6 +130,14 @@ export default function ProfileScreen() {
   const confirmSignOut = () => {
     confirmAction('Sign out', 'Are you sure you want to sign out?', 'Sign out', () => { signOut(); });
   };
+
+  const confirmStartFresh = () =>
+    confirmAction(
+      'Start fresh as a new tester',
+      'This deletes the CV, cover letter, details, saved jobs and added jobs on this device, so the next person starts with nothing from you.',
+      'Delete and start fresh',
+      () => { startFresh(); },
+    );
 
   if (loading || !profile) {
     return (
@@ -306,6 +314,15 @@ export default function ProfileScreen() {
           <Ionicons name="log-out-outline" size={18} color={colors.danger} style={{ marginRight: 12 }} />
           <Text style={styles.signOutText}>Sign out</Text>
         </TouchableOpacity>
+        {isGuest && (
+          <>
+            <TouchableOpacity style={[styles.signOutRow, { marginTop: 10 }]} onPress={confirmStartFresh} accessibilityRole="button">
+              <Ionicons name="refresh-outline" size={18} color={colors.danger} style={{ marginRight: 12 }} />
+              <Text style={styles.signOutText}>Start fresh as a new tester</Text>
+            </TouchableOpacity>
+            <Text style={styles.sectionSub}>Sharing this phone? Each tester's CV and cover letter stay on this device until you start fresh.</Text>
+          </>
+        )}
       </View>
 
       <Modal visible={!!editField} transparent animationType="fade" onRequestClose={() => setEditField(null)}>
@@ -381,7 +398,7 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 11, color: colors.muted, fontFamily: font.w600 },
   section: { marginHorizontal: 20, marginBottom: 20 },
   sectionTitle: { fontSize: 16, fontFamily: font.w800, color: colors.text, marginBottom: 4 },
-  sectionSub: { fontSize: 12, fontFamily: font.w400, color: colors.muted, marginBottom: 12 },
+  sectionSub: { fontSize: 12, fontFamily: font.w400, color: colors.muted, marginBottom: 12, marginTop: 6 },
   skillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' },
   skillChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryTint, borderRadius: 20, paddingHorizontal: 13, paddingVertical: 6 },
   skillText: { fontSize: 13, fontFamily: font.w600, color: colors.primary },

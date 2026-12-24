@@ -178,6 +178,9 @@ export function tailoredCv(job: Pick<Job, 'title' | 'company' | 'employer'>, per
 
 const today = (d: Date) => `${d.getDate()} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()]} ${d.getFullYear()}`;
 
+/** " on Gumtree", or nothing when the ad came from an unnamed website, a file or a picture. */
+const onWhere = (platform: string) => (platform && platform !== 'Website' ? ` on ${platform}` : '');
+
 export type LetterStyle = 'own' | 'direct' | 'warm';
 export const LETTER_STYLES: { key: LetterStyle; label: string }[] = [
   { key: 'own', label: 'My letter' },
@@ -223,8 +226,8 @@ export function coverLetter(
   const re = `Re: Application for ${job.title}${job.ref ? ` (ref ${job.ref})` : ''}`;
   const employer = job.employer ?? job.company;
   const body: string[] = style === 'warm'
-    ? [`My name is ${person.name}, and I'd love to be considered for the ${job.title} role at ${employer}. I came across it on ${job.platform} and it caught my eye straight away.`]
-    : [`I'm applying for the ${job.title} position at ${employer}, which I saw advertised on ${job.platform}.`];
+    ? [`My name is ${person.name}, and I'd love to be considered for the ${job.title} role at ${employer}. I came across it${onWhere(job.platform)} and it caught my eye straight away.`]
+    : [`I'm applying for the ${job.title} position at ${employer}, which I saw advertised${onWhere(job.platform)}.`];
   if (using.length) {
     body.push(style === 'warm'
       ? `A bit about me: ${listOf(using.slice(0, 5).map(inSentence))} — all things your ad asked for.`
@@ -255,7 +258,7 @@ export function coverLetter(
 /** A short first message for WhatsApp, where a full letter is too long. */
 export function whatsAppMessage(job: Pick<Job, 'title' | 'platform'>, person: Person, using: string[]): string {
   const offer = using.length ? ` I have ${listOf(using.slice(0, 3).map(inSentence))}.` : '';
-  return `Hi, my name is ${person.name}. I'm applying for the ${job.title} job you posted on ${job.platform}.${offer} Can I send you my CV here?`;
+  return `Hi, my name is ${person.name}. I'm applying for the ${job.title} job you posted${onWhere(job.platform)}.${offer} Can I send you my CV here?`;
 }
 
 /** Closing date in words, or '' when the ad gives none. */

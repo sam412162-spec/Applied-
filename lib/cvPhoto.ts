@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Linking, Platform } from 'react-native';
 import { askFirst } from '../utils/dialog';
-import { photoErrorMessage } from '../utils/photoErrors';
+import { photoErrorMessage, readerIsOff } from '../utils/photoErrors';
 
 /** True only when the browser knows it has no connection. Native apps can't tell cheaply, so say false. */
 const isOffline = () => Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -37,7 +37,10 @@ async function toBase64(uri: string): Promise<string> {
   });
 }
 
-async function readCvPhoto(uri: string): Promise<string> {
+/** Thrown when the AI reader can't be used at all, so the app can fall back to reading on the device. */
+class ReaderOff extends CvPhotoError {}
+
+async function readWithServer(uri: string, kind: DocLabel): Promise<string> {
   const image = await toBase64(uri);
   const mediaType = mediaTypeFor(uri);
 
@@ -46,38 +49,71 @@ async function readCvPhoto(uri: string): Promise<string> {
     res = await fetch(READ_CV_PHOTO_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ image, mediaType }),
+      body: JSON.stringify({ image, mediaType, kind }),
     });
   } catch {
-    throw new CvPhotoError(photoErrorMessage(null, isOffline()));
+    if (isOffline()) throw new CvPhotoError(photoErrorMessage(null, true, kind));
+    throw new ReaderOff(photoErrorMessage(null, false, kind));
   }
-  if (!res.ok) throw new CvPhotoError(photoErrorMessage(res.status, false));
+  if (!res.ok) {
+    const message = photoErrorMessage(res.status, false, kind);
+    throw readerIsOff(res.status) ? new ReaderOff(message) : new CvPhotoError(message);
+  }
   const data = await res.json().catch(() => null);
   if (!data?.text) {
-    throw new CvPhotoError("Couldn't read that photo. Try again, or paste the text instead.");
+    throw new CvPhotoError("Couldn't read that picture. Try again, or paste the text instead.");
   }
   return data.text as string;
 }
 
+/**
+ * Reads the text on the device with tesseract.js, in the browser only. Good
+ * for screenshots and clear photos of printed text; weak on handwriting.
+ * The picture never leaves the device; only the reading engine is fetched
+ * from a public CDN the first time.
+ */
+async function readOnDevice(uri: string): Promise<string> {
+  const Tesseract = await import('tesseract.js');
+  const { data } = await Tesseract.recognize(uri, 'eng');
+  return data.text;
+}
+
+/**
+ * The text in a picture of a CV, cover letter or job ad. Uses the AI reader
+ * when it's online; when it isn't, the web version reads it on the device.
+ */
+export async function readPictureText(uri: string, kind: DocLabel): Promise<string> {
+  try {
+    return await readWithServer(uri, kind);
+  } catch (e) {
+    if (!(e instanceof ReaderOff) || Platform.OS !== 'web') throw e;
+    try {
+      return await readOnDevice(uri);
+    } catch {
+      throw new CvPhotoError(`We couldn't read that picture. Try a clearer screenshot of the ${kind}, upload a PDF or Word file, or paste the text instead.`);
+    }
+  }
+}
+
 /** Which document a photo is of, for the words in messages. */
-export type DocLabel = 'CV' | 'cover letter';
+export type DocLabel = 'CV' | 'cover letter' | 'job ad';
 
 /** Why the app asks for the camera. Shown before the system prompt, and the same wording is in app.json. */
 export const CAMERA_REASON =
-  'Applied uses your camera only to take a picture of your CV or cover letter so it can read the text. The picture is sent once to be read, then discarded. It is never stored.';
+  'Applied uses your camera only to take a picture of your CV, cover letter or a job ad so it can read the text. The picture is sent once to be read, then discarded. It is never stored.';
 
 /** Why the app asks for photos. Shown before the system prompt, and the same wording is in app.json. */
 export const PHOTOS_REASON =
-  'Applied opens your photos only so you can choose a picture of your CV or cover letter. The picture you choose is sent once to be read, then discarded. It is never stored.';
+  'Applied opens your photos only so you can choose a picture of your CV, cover letter or a job ad. The picture you choose is sent once to be read, then discarded. It is never stored.';
 
 async function readPicked(result: ImagePicker.ImagePickerResult, label: DocLabel): Promise<PickedCvPhoto | null> {
   if (result.canceled || !result.assets?.length) return null;
   const asset = result.assets[0];
-  const text = await readCvPhoto(asset.uri);
+  const text = await readPictureText(asset.uri, label);
   if (text.replace(/\s/g, '').length < 20) {
-    throw new CvPhotoError(`We couldn't find much text in that photo. Try a clearer, well-lit picture of your ${label}, or paste the text instead.`);
+    throw new CvPhotoError(`We couldn't find much text in that picture. Try a clearer, well-lit picture of the ${label}, or paste the text instead.`);
   }
-  return { fileName: asset.fileName || (label === 'CV' ? 'Photo of CV' : 'Photo of cover letter'), text };
+  return { fileName: asset.fileName || `Picture of ${label}`, text };
 }
 
 /** Says why, then asks for a permission. Resolves false when the person says no. */

@@ -25,9 +25,9 @@ export default function SavedScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.headingRow}>
         <Text style={styles.heading} accessibilityRole="header">Saved & Applied</Text>
-        <TouchableOpacity style={styles.addLeadBtn} onPress={() => setAddingLead(true)} accessibilityRole="button" accessibilityLabel="Add a job from a link">
+        <TouchableOpacity style={styles.addLeadBtn} onPress={() => setAddingLead(true)} accessibilityRole="button" accessibilityLabel="Add a job from a link, a file or a picture">
           <Ionicons name="add" size={18} color={colors.primary} />
-          <Text style={styles.addLeadText}>From a link</Text>
+          <Text style={styles.addLeadText}>Add a job</Text>
         </TouchableOpacity>
       </View>
 
@@ -67,7 +67,7 @@ export default function SavedScreen() {
               onRetry={reload}
               emptyIcon="🔖"
               emptyTitle="No saved jobs yet"
-              emptySubtitle="Tap the bookmark icon on any job to save it here, or add one from a link above."
+              emptySubtitle="Tap the bookmark icon on any job to save it here, or add one above from a link, a file or a picture."
             />
           )
         }

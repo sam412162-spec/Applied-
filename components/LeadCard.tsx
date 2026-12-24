@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Image, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import ApplyKit from './ApplyKit';
+import { parseJobAd } from '../utils/jobText';
 import type { Lead } from '../context/LeadsContext';
 import type { Job, Platform } from '../data/jobs';
 import { confirmAction, showMessage } from '../utils/dialog';
@@ -11,6 +12,9 @@ import { colors, font, radius } from '../theme';
  *  rather than invented facts, just enough for the tailoring tools to run on it. */
 function leadToJob(lead: Lead): Job {
   const platform: Platform = lead.source === 'Other' ? 'Website' : lead.source;
+  // A job added from its ad's own text: pick up who to contact, so Email and WhatsApp work.
+  const bits = lead.note ? parseJobAd(lead.note) : null;
+  const contact = bits && (bits.email || bits.phone) ? { person: bits.person, email: bits.email, phone: bits.phone } : undefined;
   return {
     id: `lead-${lead.id}`,
     platform,
@@ -26,6 +30,7 @@ function leadToJob(lead: Lead): Job {
     url: lead.url,
     postedAt: '',
     logo: '🔗',
+    contact,
   };
 }
 
@@ -86,10 +91,12 @@ export default function LeadCard({ lead, onRemove }: { lead: Lead; onRemove: (id
         <Ionicons name="sparkles-outline" size={15} color={colors.primary} />
         <Text style={styles.tailorText}>Tailor my CV & cover letter</Text>
       </TouchableOpacity>
+{!!lead.url && (
       <TouchableOpacity style={styles.openBtn} onPress={open} accessibilityRole="link" accessibilityLabel={`Open original listing for ${lead.title}`}>
         <Ionicons name="open-outline" size={15} color="#fff" />
         <Text style={styles.openText}>Open original listing</Text>
       </TouchableOpacity>
+      )}
       {kitOpen && <ApplyKit job={leadToJob(lead)} visible={kitOpen} onClose={() => setKitOpen(false)} />}
     </View>
   );

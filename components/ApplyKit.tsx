@@ -126,11 +126,13 @@ export default function ApplyKit({ job, visible, onClose }: { job: Job; visible:
 
         <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 40 }]} keyboardShouldPersistTaps="handled">
           <Text style={styles.jobTitle}>{job.title}</Text>
-          <Text style={styles.jobMeta}>{job.company} · {job.location}</Text>
+          <Text style={styles.jobMeta}>{[job.company, job.location].filter(Boolean).join(' · ')}</Text>
+          {!!job.url && (
           <TouchableOpacity style={styles.linkBtn} onPress={() => applyToJob(job.id, job.url)} accessibilityRole="link">
             <Ionicons name="open-outline" size={15} color={colors.primary} />
             <Text style={styles.linkText}>Read the full ad on {job.platform}</Text>
           </TouchableOpacity>
+          )}
 
           {!cvText ? (
             <View style={styles.card}>

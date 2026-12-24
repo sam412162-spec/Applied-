@@ -11,7 +11,7 @@ export interface PickedCv {
 }
 
 /** Let the user choose a CV or cover letter and read its text on the device. Returns null if they cancel. */
-export async function pickAndReadCv(label: 'CV' | 'cover letter' = 'CV'): Promise<PickedCv | null> {
+export async function pickAndReadCv(label: 'CV' | 'cover letter' | 'job ad' = 'CV'): Promise<PickedCv | null> {
   const result = await DocumentPicker.getDocumentAsync({
     type: [
       'application/pdf',

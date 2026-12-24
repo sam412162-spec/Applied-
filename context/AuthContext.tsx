@@ -36,6 +36,8 @@ interface AuthContextType {
   continueAsGuest: () => Promise<void>;
   signInWithProvider: (provider: OAuthProvider) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
+  /** Guests only: delete everything this guest saved on the device and start as a new tester. */
+  startFresh: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -69,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Resume a guest "session" from a previous run, so reopening the app
     // doesn't drop you back to the sign-in screen.
     AsyncStorage.getItem(GUEST_ID_KEY).then(id => {
-      if (id) setGuestUser({ id, email: 'guest@local.test', user_metadata: { full_name: 'Test User' } });
+      if (id) setGuestUser({ id, email: 'guest@local.test', user_metadata: {} });
     });
 
     return () => subscription.unsubscribe();
@@ -81,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       id = `guest-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
       await AsyncStorage.setItem(GUEST_ID_KEY, id);
     }
-    setGuestUser({ id, email: 'guest@local.test', user_metadata: { full_name: 'Test User' } });
+    setGuestUser({ id, email: 'guest@local.test', user_metadata: {} });
   };
 
   const signUp = async (email: string, password: string, fullName: string) => {
@@ -133,6 +135,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) await supabase.auth.signOut({ scope: 'local' });
   };
 
+  const startFresh = async () => {
+    if (!guestUser) return;
+    const id = guestUser.id;
+    try {
+      const keys = await AsyncStorage.getAllKeys();
+      const mine = keys.filter(k => k.endsWith(`_${id}`) || k === GUEST_ID_KEY);
+      if (mine.length) await AsyncStorage.multiRemove(mine);
+    } catch {
+      await AsyncStorage.removeItem(GUEST_ID_KEY).catch(() => {});
+    }
+    setGuestUser(null);
+  };
+
   return (
     <AuthContext.Provider value={{
       session,
@@ -144,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       continueAsGuest,
       signInWithProvider,
       signOut,
+      startFresh,
     }}>
       {children}
     </AuthContext.Provider>

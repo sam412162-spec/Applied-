@@ -11,6 +11,7 @@ test('a reader that is missing or broken says it is not switched on', () => {
   for (const s of [404, 401, 403, 500, 503]) assert.equal(photoErrorMessage(s, false), READER_OFF);
 });
 
-test('a picture that is not a CV points job ads to Add a job from a link', () => {
-  assert.match(photoErrorMessage(422, false), /Add a job from a link/);
+test('a picture that is not a CV points job ads to Add a job', () => {
+  assert.match(photoErrorMessage(422, false), /Add a job in the Saved tab/);
+  assert.match(photoErrorMessage(422, false, 'job ad'), /doesn't look like a job ad/);
 });
