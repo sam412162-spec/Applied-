@@ -16,6 +16,7 @@ import { SavedProvider } from './context/SavedContext';
 import { CvProvider } from './context/CvContext';
 import { LeadsProvider } from './context/LeadsContext';
 import RootNavigator from './navigation/RootNavigator';
+import MessageHost from './components/MessageHost';
 import { colors } from './theme';
 
 export default function App() {
@@ -46,6 +47,7 @@ export default function App() {
                 <NavigationContainer>
                   <StatusBar style="dark" />
                   <RootNavigator />
+                  <MessageHost />
                 </NavigationContainer>
               </LeadsProvider>
             </CvProvider>

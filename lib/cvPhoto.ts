@@ -1,6 +1,10 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Linking, Platform } from 'react-native';
 import { askFirst } from '../utils/dialog';
+import { photoErrorMessage } from '../utils/photoErrors';
+
+/** True only when the browser knows it has no connection. Native apps can't tell cheaply, so say false. */
+const isOffline = () => Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false;
 
 export class CvPhotoError extends Error {}
 
@@ -45,21 +49,9 @@ async function readCvPhoto(uri: string): Promise<string> {
       body: JSON.stringify({ image, mediaType }),
     });
   } catch {
-    throw new CvPhotoError("Couldn't reach the server to read your photo. Check your connection and try again, or paste the text instead.");
+    throw new CvPhotoError(photoErrorMessage(null, isOffline()));
   }
-
-  if (res.status === 429) {
-    throw new CvPhotoError("You've read a few photos already — give it a bit and try again.");
-  }
-  if (res.status === 422) {
-    throw new CvPhotoError("That doesn't look like a CV, resume or cover letter. Try a clearer photo of the actual document.");
-  }
-  if (res.status === 413) {
-    throw new CvPhotoError('That photo is too large. Try a smaller one.');
-  }
-  if (!res.ok) {
-    throw new CvPhotoError("Something went wrong reading that photo. Try again, or paste the text instead.");
-  }
+  if (!res.ok) throw new CvPhotoError(photoErrorMessage(res.status, false));
   const data = await res.json().catch(() => null);
   if (!data?.text) {
     throw new CvPhotoError("Couldn't read that photo. Try again, or paste the text instead.");
