@@ -23,6 +23,7 @@ import { confirmAction, showMessage } from '../utils/dialog';
 import { initialOf } from '../utils/jobs';
 
 import { colors, font } from '../theme';
+import { useTabBar } from '../context/TabBarContext';
 
 const MAX_FIELD = 80;
 const MAX_SKILL = 40;
@@ -51,6 +52,7 @@ function defaultProfile(userId: string, fallbackName?: string): Profile {
 }
 
 export default function ProfileScreen() {
+  const tabBar = useTabBar();
   const { user, isGuest, signOut, startFresh } = useAuth();
   const { savedIds, appliedIds } = useSaved();
   const { jobs } = useJobs();
@@ -149,7 +151,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-    <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} onScroll={tabBar.onScroll} scrollEventThrottle={16}>
       {/* Avatar */}
       <View style={styles.avatarSection}>
         <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
