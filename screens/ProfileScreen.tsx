@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import CvCard from '../components/CvCard';
+import DocumentsHub from '../components/DocumentsHub';
 import { useAuth } from '../context/AuthContext';
 import { useJobs } from '../context/JobsContext';
 import { useSaved } from '../context/SavedContext';
@@ -183,9 +183,9 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      {/* CV: read on the device, used to match live jobs */}
+      {/* CV and cover letter: read on the device, used to match and tailor */}
       <View style={styles.section}>
-        <CvCard />
+        <DocumentsHub />
       </View>
 
       {/* My details: one place to fix these before they go into a tailored CV or cover letter. */}

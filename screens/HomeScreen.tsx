@@ -16,6 +16,7 @@ import JobCard from '../components/JobCard';
 import ListState from '../components/ListState';
 import { useAuth } from '../context/AuthContext';
 import { useCv } from '../context/CvContext';
+import DocumentsHub from '../components/DocumentsHub';
 import { useJobs } from '../context/JobsContext';
 import { ALL_JOB_TYPES, JobType, LISTINGS_CHECKED_ON, Platform } from '../data/jobs';
 import { matchJob } from '../utils/cvMatch';
@@ -230,9 +231,12 @@ export default function HomeScreen() {
         onScrollBeginDrag={() => setFiltersOpen(false)}
         scrollEventThrottle={16}
         ListHeaderComponent={
-          jobs.length > 0 ? (
+          <>
+          <DocumentsHub compact />
+          {jobs.length > 0 ? (
             <Text style={styles.sampleNote}>Real Cape Town ads, checked {shortDate(LISTINGS_CHECKED_ON)}, plus live searches for job types we don't have a checked ad for yet. A card marked "live search" opens current results, not one fixed ad — others open the exact ad, so check the date before you apply.</Text>
-          ) : undefined
+          ) : null}
+          </>
         }
         ListEmptyComponent={
           <View>

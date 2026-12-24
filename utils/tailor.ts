@@ -178,11 +178,37 @@ export function tailoredCv(job: Pick<Job, 'title' | 'company' | 'employer'>, per
 
 const today = (d: Date) => `${d.getDate()} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()]} ${d.getFullYear()}`;
 
-export type LetterStyle = 'direct' | 'warm';
+export type LetterStyle = 'own' | 'direct' | 'warm';
 export const LETTER_STYLES: { key: LetterStyle; label: string }[] = [
+  { key: 'own', label: 'My letter' },
   { key: 'direct', label: 'Direct' },
   { key: 'warm', label: 'Warm' },
 ];
+
+/**
+ * The body of the person's own cover letter: everything after its greeting
+ * ("Dear ...") and any "Re:" line, so a new header, date and greeting for this
+ * job can go on top. Their own words and sign-off stay as written.
+ */
+export function letterBody(letterText: string): string {
+  const lines = letterText.replace(/\r/g, '').trim().split('\n');
+  const dear = lines.slice(0, 20).findIndex(l => /^\s*(dear|to whom|good (morning|day)|hi|hello)\b/i.test(l));
+  let i = dear >= 0 ? dear + 1 : 0;
+  while (i < lines.length && (!lines[i].trim() || /^\s*(re|subject|ref)\s*:/i.test(lines[i]))) i++;
+  return lines.slice(i).join('\n').trim();
+}
+
+/** The person's own letter, addressed to this ad's contact, with today's date and the job in the Re line. */
+export function ownLetter(
+  job: Pick<Job, 'title' | 'ref'> & { contact?: Job['contact'] },
+  person: Person,
+  letterText: string,
+  now: Date = new Date(),
+): string {
+  const header = [person.name, [person.phone, person.email].filter(Boolean).join('  |  '), person.location].filter(Boolean);
+  const re = `Re: Application for ${job.title}${job.ref ? ` (ref ${job.ref})` : ''}`;
+  return [...header, '', today(now), '', `Dear ${job.contact?.person || 'Hiring Manager'},`, '', re, '', letterBody(letterText)].join('\n');
+}
 
 /** A cover letter for the job, addressed to the contact the ad names. Pass a different `style` for a second version. */
 export function coverLetter(
