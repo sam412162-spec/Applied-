@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { useEffect, useRef, useState } from 'react';
-import { Animated, LayoutChangeEvent, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, Animated, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { useTabBar } from '../context/TabBarContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font, radius } from '../theme';
 
@@ -14,30 +15,61 @@ const ICONS: Record<string, [string, string]> = {
 
 const BAR_MARGIN = 16;
 const BAR_PADDING = 6;
+/** Width of one tab when the bar is minimized: icon only. */
+const MINI_SLOT = 54;
 
 export default function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const [barWidth, setBarWidth] = useState(0);
+  const { width } = useWindowDimensions();
+  const { minimized, setMinimized } = useTabBar();
   const slide = useRef(new Animated.Value(state.index)).current;
+  const mini = useRef(new Animated.Value(0)).current;
+
+  const n = state.routes.length;
+  const fullWidth = width - BAR_MARGIN * 2;
+  const miniWidth = Math.min(fullWidth, MINI_SLOT * n + BAR_PADDING * 2);
 
   useEffect(() => {
     Animated.spring(slide, {
       toValue: state.index,
-      useNativeDriver: true,
+      useNativeDriver: false,
       speed: 18,
       bounciness: 7,
     }).start();
   }, [state.index, slide]);
 
-  const slotWidth = (barWidth - BAR_PADDING * 2) / state.routes.length;
+  // A new tab always opens with the full bar.
+  useEffect(() => { setMinimized(false); }, [state.index, setMinimized]);
 
-  const onBarLayout = (e: LayoutChangeEvent) => setBarWidth(e.nativeEvent.layout.width);
+  useEffect(() => {
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then(reduce => {
+        if (cancelled) return;
+        const toValue = minimized ? 1 : 0;
+        if (reduce) mini.setValue(toValue);
+        else Animated.spring(mini, { toValue, useNativeDriver: false, speed: 16, bounciness: 4 }).start();
+      });
+    return () => { cancelled = true; };
+  }, [minimized, mini]);
+
+  const barWidth = mini.interpolate({ inputRange: [0, 1], outputRange: [fullWidth, miniWidth] });
+  const slotWidth = Animated.multiply(Animated.add(barWidth, -BAR_PADDING * 2), 1 / n);
+  const labelOpacity = mini.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: 'clamp' });
+  const labelHeight = mini.interpolate({ inputRange: [0, 1], outputRange: [15, 0] });
+  const slotPadding = mini.interpolate({ inputRange: [0, 1], outputRange: [10, 9] });
+  const lift = mini.interpolate({ inputRange: [0, 1], outputRange: [0, 4] });
 
   return (
-    <View style={{ position: 'absolute', left: BAR_MARGIN, right: BAR_MARGIN, bottom: insets.bottom + 12 }}>
-      <View
-        onLayout={onBarLayout}
+    <View
+      pointerEvents="box-none"
+      style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 12, alignItems: 'center' }}
+    >
+      <Animated.View
         style={{
+          width: barWidth,
+          transform: [{ translateY: lift }],
           flexDirection: 'row',
           backgroundColor: colors.surface,
           borderRadius: radius.pill + 10,
@@ -51,21 +83,19 @@ export default function FloatingTabBar({ state, descriptors, navigation }: Botto
           elevation: 10,
         }}
       >
-        {barWidth > 0 && (
-          <Animated.View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: BAR_PADDING,
-              bottom: BAR_PADDING,
-              left: BAR_PADDING,
-              width: slotWidth,
-              borderRadius: radius.pill,
-              backgroundColor: colors.primaryTint,
-              transform: [{ translateX: Animated.multiply(slide, slotWidth) }],
-            }}
-          />
-        )}
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: BAR_PADDING,
+            bottom: BAR_PADDING,
+            left: BAR_PADDING,
+            width: slotWidth,
+            borderRadius: radius.pill,
+            backgroundColor: colors.primaryTint,
+            transform: [{ translateX: Animated.multiply(slide, slotWidth) }],
+          }}
+        />
 
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
@@ -74,6 +104,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }: Botto
           const badge = options.tabBarBadge;
 
           const onPress = () => {
+            setMinimized(false);
             const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
             if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
           };
@@ -86,8 +117,9 @@ export default function FloatingTabBar({ state, descriptors, navigation }: Botto
               accessibilityRole="button"
               accessibilityState={{ selected: focused }}
               accessibilityLabel={route.name}
-              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, gap: 2 }}
+              style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
             >
+              <Animated.View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: slotPadding, gap: 2 }}>
               <View>
                 <Ionicons
                   name={(focused ? filled : outline) as any}
@@ -113,16 +145,19 @@ export default function FloatingTabBar({ state, descriptors, navigation }: Botto
                   </View>
                 )}
               </View>
-              <Text
-                style={{ fontSize: 11, fontFamily: focused ? font.w700 : font.w600, color: focused ? colors.primary : colors.muted }}
-                numberOfLines={1}
-              >
-                {route.name}
-              </Text>
+              <Animated.View style={{ height: labelHeight, opacity: labelOpacity, overflow: 'hidden' }}>
+                <Text
+                  style={{ fontSize: 11, fontFamily: focused ? font.w700 : font.w600, color: focused ? colors.primary : colors.muted }}
+                  numberOfLines={1}
+                >
+                  {route.name}
+                </Text>
+              </Animated.View>
+              </Animated.View>
             </TouchableOpacity>
           );
         })}
-      </View>
+      </Animated.View>
     </View>
   );
 }

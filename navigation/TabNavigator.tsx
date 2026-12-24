@@ -5,6 +5,7 @@ import SearchScreen from '../screens/SearchScreen';
 import SavedScreen from '../screens/SavedScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import { useSaved } from '../context/SavedContext';
+import { TabBarProvider } from '../context/TabBarContext';
 
 const Tab = createBottomTabNavigator();
 
@@ -12,6 +13,7 @@ export default function TabNavigator() {
   const { savedIds } = useSaved();
 
   return (
+    <TabBarProvider>
     <Tab.Navigator
       tabBar={props => <FloatingTabBar {...props} />}
       screenOptions={{ headerShown: false }}
@@ -27,5 +29,6 @@ export default function TabNavigator() {
       />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
+    </TabBarProvider>
   );
 }

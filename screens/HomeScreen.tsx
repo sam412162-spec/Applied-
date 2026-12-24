@@ -17,6 +17,7 @@ import ListState from '../components/ListState';
 import { useAuth } from '../context/AuthContext';
 import { useCv } from '../context/CvContext';
 import DocumentsHub from '../components/DocumentsHub';
+import { useTabBar } from '../context/TabBarContext';
 import { useJobs } from '../context/JobsContext';
 import { ALL_JOB_TYPES, JobType, LISTINGS_CHECKED_ON, Platform } from '../data/jobs';
 import { matchJob } from '../utils/cvMatch';
@@ -35,6 +36,7 @@ export default function HomeScreen() {
   // Only offer sources that have listings, so no filter leads to an empty page.
   const platforms = useMemo(() => [...new Set(jobs.map(j => j.platform))] as Platform[], [jobs]);
   const { cv } = useCv();
+  const tabBar = useTabBar();
   const [search, setSearch] = useState('');
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
   const [selectedType, setSelectedType] = useState<JobType | null>(null);
@@ -227,7 +229,7 @@ export default function HomeScreen() {
         keyboardDismissMode="on-drag"
         refreshing={false}
         onRefresh={reload}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: tabBar.onScroll })}
         onScrollBeginDrag={() => setFiltersOpen(false)}
         scrollEventThrottle={16}
         ListHeaderComponent={

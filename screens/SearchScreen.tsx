@@ -22,6 +22,7 @@ import { matchJob, suggestedSearches, type JobMatch } from '../utils/cvMatch';
 import { JOBICY_HOME, type GeoOption } from '../utils/jobicy';
 import { filterJobs, plural } from '../utils/jobs';
 import { colors, font } from '../theme';
+import { useTabBar } from '../context/TabBarContext';
 
 type Mode = 'live' | 'sample';
 type Sort = 'match' | 'newest';
@@ -51,6 +52,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 }
 
 export default function SearchScreen() {
+  const tabBar = useTabBar();
   const sample = useJobs();
   const { cv } = useCv();
   const [mode, setMode] = useState<Mode>('live');  const [query, setQuery] = useState('');
@@ -255,6 +257,8 @@ export default function SearchScreen() {
       </View>
 
       <FlatList
+        onScroll={tabBar.onScroll}
+        scrollEventThrottle={16}
         data={loading || error ? [] : results}
         keyExtractor={item => item.id}
         renderItem={({ item }) => <JobCard job={item} match={matches.get(item.id)} />}

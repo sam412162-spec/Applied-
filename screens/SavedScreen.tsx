@@ -11,8 +11,10 @@ import { useLeads } from '../context/LeadsContext';
 import { useSaved } from '../context/SavedContext';
 import { plural } from '../utils/jobs';
 import { colors, font } from '../theme';
+import { useTabBar } from '../context/TabBarContext';
 
 export default function SavedScreen() {
+  const tabBar = useTabBar();
   const { jobs, loading, error, reload } = useJobs();
   const { savedIds, appliedIds } = useSaved();
   const { leads, removeLead } = useLeads();
@@ -41,6 +43,8 @@ export default function SavedScreen() {
       )}
 
       <FlatList
+        onScroll={tabBar.onScroll}
+        scrollEventThrottle={16}
         data={loading || error ? [] : savedJobs}
         keyExtractor={item => item.id}
         renderItem={({ item }) => <JobCard job={item} />}
