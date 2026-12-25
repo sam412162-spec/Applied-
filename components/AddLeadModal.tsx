@@ -16,7 +16,7 @@ import { fetchLinkPreview, guessSource } from '../utils/linkPreview';
 import { pickAndReadCv } from '../lib/cvFile';
 import { CvPhotoError, pickAndReadCvPhoto, takeAndReadCvPhoto } from '../lib/cvPhoto';
 import { CvReadError } from '../utils/cvText';
-import { parseJobAd } from '../utils/jobText';
+import { cleanAdText, orderAdParts, parseJobAd } from '../utils/jobText';
 import { showMessage } from '../utils/dialog';
 import { colors, font, radius } from '../theme';
 
@@ -78,7 +78,8 @@ export default function AddLeadModal({ visible, onClose }: { visible: boolean; o
         ? await pickAndReadCv('job ad')
         : source === 'camera' ? await takeAndReadCvPhoto('job ad') : await pickAndReadCvPhoto('job ad');
       if (!picked) return;
-      const combined = step === 'details' && fromAd ? [note.trim(), picked.text.trim()].filter(Boolean).join('\n\n') : picked.text.trim();
+      const pieces = step === 'details' && fromAd ? [note.trim(), picked.text.trim()] : [picked.text.trim()];
+      const combined = cleanAdText(orderAdParts(pieces.filter(Boolean)).join('\n\n'));
       const bits = parseJobAd(combined);
       if (!(step === 'details' && title.trim())) setTitle(bits.title);
       setNote(combined);

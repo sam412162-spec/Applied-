@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Image, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import ApplyKit from './ApplyKit';
-import { parseJobAd } from '../utils/jobText';
+import { cleanAdText, parseJobAd } from '../utils/jobText';
 import type { Lead } from '../context/LeadsContext';
 import type { Job, Platform } from '../data/jobs';
 import { confirmAction, showMessage } from '../utils/dialog';
@@ -14,17 +14,20 @@ function leadToJob(lead: Lead): Job {
   const platform: Platform = lead.source === 'Other' ? 'Website' : lead.source;
   // A job added from its ad's own text: pick up who to contact, so Email and WhatsApp work.
   const bits = lead.note ? parseJobAd(lead.note) : null;
-  const contact = bits && (bits.email || bits.phone) ? { person: bits.person, email: bits.email, phone: bits.phone } : undefined;
+  const contact = bits && (bits.email || bits.phone || bits.person)
+    ? { person: bits.person, role: bits.personRole, email: bits.email, phone: bits.phone }
+    : undefined;
   return {
     id: `lead-${lead.id}`,
     platform,
     title: lead.title,
-    company: 'the employer',
+    company: bits?.company ?? 'the employer',
+    employer: bits?.company,
     location: '',
     remote: false,
     jobType: 'Not stated',
     experienceLevel: 'Entry',
-    description: lead.note ?? '',
+    description: lead.note ? cleanAdText(lead.note) : '',
     requirements: [],
     tags: [],
     url: lead.url,

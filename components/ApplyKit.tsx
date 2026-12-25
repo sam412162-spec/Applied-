@@ -9,6 +9,7 @@ import { useSaved } from '../context/SavedContext';
 import { fetchProfile, type Profile } from '../lib/profile';
 import { guestFetchProfile } from '../lib/guestStore';
 import { copyOrShare, saveAsWord } from '../lib/exportFile';
+import { AiWriterOff, writeLetterWithAi } from '../lib/aiLetter';
 import { mailtoHref, whatsAppHref } from '../utils/contact';
 import { coverLetter, jobKeywords, LETTER_STYLES, ownLetter, personFromCv, tailoredCv, usableKeywords, whatsAppMessage, type LetterStyle, type Person } from '../utils/tailor';
 import CvCard from './CvCard';
@@ -42,7 +43,8 @@ export default function ApplyKit({ job, visible, onClose }: { job: Job; visible:
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<Tab>('letter');
   const [letterStyle, setLetterStyle] = useState<LetterStyle>(ownLetterDoc ? 'own' : 'direct');
-  const styleChoices = LETTER_STYLES.filter(s => s.key !== 'own' || ownLetterDoc);
+  const [ai, setAi] = useState<{ status: 'idle' | 'loading' | 'done' | 'off'; text: string }>({ status: 'idle', text: '' });
+  const styleChoices = LETTER_STYLES.filter(s => (s.key !== 'own' || ownLetterDoc) && (s.key !== 'ai' || ai.status === 'done'));
   // Use their own letter when they add one, and fall back if they remove it.
   useEffect(() => {
     setLetterStyle(prev => (ownLetterDoc ? (prev === 'direct' ? 'own' : prev) : prev === 'own' ? 'direct' : prev));
@@ -52,30 +54,59 @@ export default function ApplyKit({ job, visible, onClose }: { job: Job; visible:
   const [edited, setEdited] = useState<Record<Tab, boolean>>({ letter: false, cv: false });
   const [status, setStatus] = useState<string | null>(null);
 
+  const adText = useMemo(
+    () => [job.title, job.employer ?? job.company, job.location, job.fullText || job.description, ...(job.requirements ?? []),
+      job.contact?.person && `Contact: ${job.contact.person}${job.contact.role ? ` (${job.contact.role})` : ''}`,
+      job.contact?.email, job.contact?.phone, job.contact?.howToApply].filter(Boolean).join('\n'),
+    [job],
+  );
   const keywords = useMemo(() => (cvText ? jobKeywords(job, cvText) : []), [job, cvText]);
   const using = useMemo(() => usableKeywords(keywords, confirmed), [keywords, confirmed]);
 
   const person: Person = useMemo(() => {
     const fromCv = personFromCv(cvText);
     const profileName = profile?.full_name && profile.full_name !== 'Job Seeker' ? profile.full_name : '';
+    // Never use the ad's own contact details as the applicant's.
+    const inAd = (v?: string) => !!v && (adText.includes(v) || v === job.contact?.email || v === job.contact?.phone);
     return {
-      name: profileName || fromCv.name || user?.user_metadata?.full_name || 'Your name',
-      email: profile?.email || fromCv.email || user?.email,
-      phone: profile?.phone || fromCv.phone,
+      name: profileName || fromCv.name || user?.user_metadata?.full_name || '[Your name]',
+      email: profile?.email || (inAd(fromCv.email) ? undefined : fromCv.email) || user?.email || '[Your email]',
+      phone: profile?.phone || (inAd(fromCv.phone) ? undefined : fromCv.phone) || '[Your phone]',
       location: profile?.location,
     };
-  }, [cvText, profile, user]);
+  }, [cvText, profile, user, adText, job.contact]);
+
+  // Ask the AI writer for a letter once the kit opens with a CV.
+  useEffect(() => {
+    if (!visible || !cvText || ai.status !== 'idle' || adText.length < 40) return;
+    const ctrl = new AbortController();
+    setAi({ status: 'loading', text: '' });
+    const today = new Date().toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' });
+    writeLetterWithAi(cvText, adText, today, ctrl.signal)
+      .then(text => {
+        setAi({ status: 'done', text });
+        setLetterStyle(prev => (prev === 'own' ? prev : 'ai'));
+      })
+      .catch(e => {
+        if (ctrl.signal.aborted) { setAi({ status: 'idle', text: '' }); return; }
+        setAi({ status: 'off', text: '' });
+        if (!(e instanceof AiWriterOff)) console.warn('AI writer failed', e);
+      });
+    return () => ctrl.abort();
+  }, [visible, cvText, adText]);
 
   // Rebuild the drafts when the inputs change, unless the person has edited them.
   useEffect(() => {
     if (!cvText) return;
     if (!edited.letter) {
-      setLetter(letterStyle === 'own' && ownLetterDoc
-        ? ownLetter(job, person, ownLetterDoc.text)
-        : coverLetter(job, person, using, new Date(), letterStyle === 'own' ? 'direct' : letterStyle));
+      setLetter(letterStyle === 'ai' && ai.text
+        ? ai.text
+        : letterStyle === 'own' && ownLetterDoc
+          ? ownLetter(job, person, ownLetterDoc.text)
+          : coverLetter(job, person, using, new Date(), letterStyle === 'own' || letterStyle === 'ai' ? 'direct' : letterStyle));
     }
     if (!edited.cv) setCvOut(tailoredCv(job, person, cvText, using));
-  }, [job, person, using, cvText, edited.letter, edited.cv, letterStyle, ownLetterDoc]);
+  }, [job, person, using, cvText, edited.letter, edited.cv, letterStyle, ownLetterDoc, ai.text]);
 
   const toggle = (term: string) =>
     setConfirmed(prev => {
@@ -200,6 +231,17 @@ export default function ApplyKit({ job, visible, onClose }: { job: Job; visible:
                     </TouchableOpacity>
                   ))}
                 </View>
+              )}
+              {tab === 'letter' && ai.status === 'loading' && (
+                <Text style={styles.hint}>Applied's AI writer is writing a letter from your CV and this ad…</Text>
+              )}
+              {tab === 'letter' && ai.status === 'done' && letterStyle === 'ai' && (
+                <Text style={styles.hint}>Written by Applied's AI writer from your CV and this ad. Check names, dates and facts before you send.</Text>
+              )}
+              {tab === 'letter' && ai.status === 'off' && letterStyle !== 'own' && (
+                <Text style={[styles.hint, { color: colors.danger }]}>
+                  The AI writer is offline right now, so this is a basic letter from a template. Check every line and fill in anything in [square brackets] before you send.
+                </Text>
               )}
               {tab === 'letter' && !ownLetterDoc && (
                 <Text style={styles.hint}>Have your own cover letter? Add it under Your documents on Home and it shows up here as "My letter".</Text>

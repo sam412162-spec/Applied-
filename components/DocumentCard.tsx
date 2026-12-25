@@ -17,7 +17,8 @@ import { CvPhotoError, pickAndReadCvPhoto, takeAndReadCvPhoto } from '../lib/cvP
 import { CvReadError } from '../utils/cvText';
 import { copyOrShare, saveAsWord } from '../lib/exportFile';
 import { editedCv, editedLetter, personFromCv } from '../utils/tailor';
-import { confirmAction, showMessage } from '../utils/dialog';
+import { askFirst, confirmAction, showMessage } from '../utils/dialog';
+import { looksLikeJobAd } from '../utils/jobText';
 import { colors, font, radius } from '../theme';
 
 const MAX_PASTE = 30000;
@@ -64,8 +65,17 @@ export default function DocumentCard({ kind, compact = false }: { kind: DocKind;
 
   /** Saves the document, then shows the edited version straight away, ready to copy or download. */
   const save = async (fileName: string, text: string) => {
+    // People often add the job ad here, hoping for a cover letter. Point them to the right place.
+    if (looksLikeJobAd(text)) {
+      const anyway = await askFirst(
+        'This looks like a job ad',
+        `Your documents are for your own ${words.label}. To get a cover letter for this job, go to Saved, tap Add a job and add the ad there. Save it as your ${words.label} anyway?`,
+        'Save anyway',
+      );
+      if (!anyway) return;
+    }
     const found = personFromCv(kind === 'cv' ? text : cv?.text || text);
-    const person = { name: found.name || 'Your name', email: found.email, phone: found.phone };
+    const person = { name: found.name || '[Your name]', email: found.email || '[Your email]', phone: found.phone || '[Your phone]' };
     setExportStatus(null);
     if (kind === 'cv') {
       const count = await saveFromText(fileName, text);

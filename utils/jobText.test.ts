@@ -35,3 +35,33 @@ test('no title found gives an empty title for the person to fill in', () => {
 test('a title that wraps onto two lines is joined', () => {
   assert.equal(parseJobAd('Full Time\nStaff Accountant (Monthly\nAccounting)\nRemote, South Africa').title, 'Staff Accountant (Monthly Accounting)');
 });
+
+import { cleanAdText, looksLikeJobAd, orderAdParts } from './jobText.ts';
+
+const TOP = 'RECRUITING\nRemote International Full Time\nStaff Accountant (Monthly Accounting)\nRemote, South Africa R360k p/a\nPurpose of the role\nYou will run the monthly accounting cycle.';
+const BOTTOM = 'Skills that will help\nGood Excel: lookups and pivot tables\nTo apply, contact Raeesa Soondka (Recruitment Consultant) at raeesa@bluerecruiting.co.za.\nShow less';
+
+test('orderAdParts puts the piece with the title first, whatever order they were picked in', () => {
+  assert.deepEqual(orderAdParts([BOTTOM, TOP]), [TOP, BOTTOM]);
+  assert.deepEqual(orderAdParts([TOP, BOTTOM]), [TOP, BOTTOM]);
+});
+
+test('cleanAdText drops site words and logo text, and decodes entities', () => {
+  const out = cleanAdText(`15:27\nBLUE\n${TOP}\nIt&#x27;s remote.\n${BOTTOM}`);
+  assert.doesNotMatch(out, /Show less|^BLUE$|^RECRUITING$|15:27/m);
+  assert.match(out, /It's remote\./);
+  assert.match(out, /^Remote International Full Time/);
+});
+
+test('parseJobAd finds the contact, their role and the recruiter', () => {
+  const bits = parseJobAd(`${TOP}\n${BOTTOM}`);
+  assert.equal(bits.person, 'Raeesa Soondka');
+  assert.equal(bits.personRole, 'Recruitment Consultant');
+  assert.equal(bits.email, 'raeesa@bluerecruiting.co.za');
+  assert.equal(bits.company, 'Blue Recruiting');
+});
+
+test('looksLikeJobAd tells an ad from a CV', () => {
+  assert.equal(looksLikeJobAd(`${TOP}\nRequirements\n${BOTTOM}`), true);
+  assert.equal(looksLikeJobAd('Thandi Mokoena\nCurriculum Vitae\nWork experience\nWaiter at Harbour House\nEducation\nMatric\nReferences on request'), false);
+});

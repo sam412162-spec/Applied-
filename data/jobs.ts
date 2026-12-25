@@ -5,6 +5,8 @@ export type ExperienceLevel = 'Entry' | 'Mid' | 'Senior' | 'Lead' | 'Executive';
 export interface JobContact {
   /** Named contact person, only when the ad names one. */
   person?: string;
+  /** The contact's role, when the ad gives it, e.g. "Recruitment Consultant". */
+  role?: string;
   email?: string;
   /** Phone number as written in the ad. */
   phone?: string;
