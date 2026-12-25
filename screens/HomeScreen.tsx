@@ -68,7 +68,7 @@ export default function HomeScreen() {
   const fitLine = useMemo(() => {
     if (!cv || !personal) return '';
     const like = [...cvRoles(cv.text ?? ''), ...cv.skills].slice(0, 3);
-    return like.length ? `Jobs that fit your CV come first, like ${like.join(', ').toLowerCase()}.` : 'Jobs that fit your CV come first.';
+    return like.length ? `Jobs that fit your CV come first, like ${like.join(', ')}.` : 'Jobs that fit your CV come first.';
   }, [cv, personal]);
 
   const hasFilters = !!(search || selectedPlatform || selectedType || remoteOnly);
