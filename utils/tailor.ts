@@ -181,8 +181,9 @@ const today = (d: Date) => `${d.getDate()} ${['January', 'February', 'March', 'A
 /** " on Gumtree", or nothing when the ad came from an unnamed website, a file or a picture. */
 const onWhere = (platform: string) => (platform && platform !== 'Website' ? ` on ${platform}` : '');
 
-export type LetterStyle = 'own' | 'direct' | 'warm';
+export type LetterStyle = 'own' | 'direct' | 'warm' | 'ai';
 export const LETTER_STYLES: { key: LetterStyle; label: string }[] = [
+  { key: 'ai', label: 'AI letter' },
   { key: 'own', label: 'My letter' },
   { key: 'direct', label: 'Direct' },
   { key: 'warm', label: 'Warm' },
@@ -201,6 +202,11 @@ export function letterBody(letterText: string): string {
   return lines.slice(i).join('\n').trim();
 }
 
+/** "Raeesa Soondka" -> "Raeesa", but "Ms Jacobs" stays "Ms Jacobs". */
+export function greetName(name: string): string {
+  return /^(mr|mrs|ms|miss|dr|prof)\.?\s/i.test(name) ? name : name.split(/\s+/)[0];
+}
+
 /** The person's own letter, addressed to this ad's contact, with today's date and the job in the Re line. */
 export function ownLetter(
   job: Pick<Job, 'title' | 'ref'> & { contact?: Job['contact'] },
@@ -210,7 +216,10 @@ export function ownLetter(
 ): string {
   const header = [person.name, [person.phone, person.email].filter(Boolean).join('  |  '), person.location].filter(Boolean);
   const re = `Re: Application for ${job.title}${job.ref ? ` (ref ${job.ref})` : ''}`;
-  return [...header, '', today(now), '', `Dear ${job.contact?.person || 'Hiring Manager'},`, '', re, '', letterBody(letterText)].join('\n');
+  const contactName = job.contact?.person?.trim();
+  const recipient = [contactName, job.contact?.role, job.contact?.email].filter(Boolean) as string[];
+  const greeting = `Dear ${contactName ? greetName(contactName) : 'Hiring Manager'},`;
+  return [...header, '', today(now), '', ...(recipient.length ? [...recipient, ''] : []), re, '', greeting, '', letterBody(letterText)].join('\n');
 }
 
 /** A cover letter for the job, addressed to the contact the ad names. Pass a different `style` for a second version. */
@@ -221,10 +230,14 @@ export function coverLetter(
   now: Date = new Date(),
   style: LetterStyle = 'direct',
 ): string {
-  const greeting = `Dear ${job.contact?.person || 'Hiring Manager'}`;
+  const contactName = job.contact?.person?.trim();
+  const greeting = `Dear ${contactName ? greetName(contactName) : 'Hiring Manager'}`;
   const header = [person.name, [person.phone, person.email].filter(Boolean).join('  |  '), person.location].filter(Boolean);
   const re = `Re: Application for ${job.title}${job.ref ? ` (ref ${job.ref})` : ''}`;
-  const employer = job.employer ?? job.company;
+  const named = job.employer ?? job.company;
+  const employer = !named || named === 'the employer' ? 'your company' : named;
+  // Who it goes to, from the ad: never the applicant's own details.
+  const recipient = [contactName, job.contact?.role, employer !== 'your company' ? employer : '', job.contact?.email].filter(Boolean) as string[];
   const body: string[] = style === 'warm'
     ? [`My name is ${person.name}, and I'd love to be considered for the ${job.title} role at ${employer}. I came across it${onWhere(job.platform)} and it caught my eye straight away.`]
     : [`I'm applying for the ${job.title} position at ${employer}, which I saw advertised${onWhere(job.platform)}.`];
@@ -244,9 +257,10 @@ export function coverLetter(
     '',
     today(now),
     '',
-    `${greeting},`,
-    '',
+    ...(recipient.length ? [...recipient, ''] : []),
     re,
+    '',
+    `${greeting},`,
     '',
     body.join('\n\n'),
     '',

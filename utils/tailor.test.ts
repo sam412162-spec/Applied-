@@ -71,7 +71,7 @@ test('tailored CV leads with the ad keywords and keeps the original text', () =>
 
 test('cover letter is addressed to the named contact and quotes the reference', () => {
   const letter = coverLetter(job('gt-ctlodge-assistant-restaurant-manager'), { name: 'Ayanda Mokoena', phone: '072 123 4567' }, ['Restaurant management', 'Matric'], new Date(2026, 11, 17));
-  assert.match(letter, /^Ayanda Mokoena\n072 123 4567\n\n17 December 2026\n\nDear Cindi Onia,/);
+  assert.match(letter, /^Ayanda Mokoena\n072 123 4567\n\n17 December 2026\n\nCindi Onia\nCape Town Lodge Hotel\ngm@capetownlodge.co.za\n\nRe: Application for Assistant Restaurant Manager\n\nDear Cindi,/);
   assert.match(letter, /Gumtree/);
   assert.match(letter, /I meet what your ad asks for: restaurant management and matric\./);
   assert.match(letter, /position at Cape Town Lodge Hotel, which I saw/);
@@ -124,7 +124,7 @@ test('own letter keeps the person\'s words and sign-off, with a new greeting and
     MY_LETTER,
     new Date(2026, 11, 24),
   );
-  assert.match(out, /^Ayanda Mokoena\nayanda\.m@example\.com\n\n24 December 2026\n\nDear Ms Jacobs,\n\nRe: Application for Waiter \(ref W12\)\n\nI have three years/);
+  assert.match(out, /^Ayanda Mokoena\nayanda\.m@example\.com\n\n24 December 2026\n\nMs Jacobs\n\nRe: Application for Waiter \(ref W12\)\n\nDear Ms Jacobs,\n\nI have three years/);
   assert.ok(!out.includes('Sir or Madam'));
   assert.ok(!out.includes('Waitress position'));
   assert.ok(out.endsWith('Kind regards,\nAyanda Mokoena'));

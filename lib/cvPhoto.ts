@@ -3,6 +3,7 @@ import { Linking, Platform } from 'react-native';
 import { askFirst } from '../utils/dialog';
 import { photoErrorMessage, readerIsOff } from '../utils/photoErrors';
 import { cleanReadText } from '../utils/ocrClean';
+import { orderAdParts } from '../utils/jobText';
 
 /** True only when the browser knows it has no connection. Native apps can't tell cheaply, so say false. */
 const isOffline = () => Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -138,7 +139,9 @@ async function readPicked(result: ImagePicker.ImagePickerResult, label: DocLabel
       throw e;
     }
   }
-  const text = parts.filter(Boolean).join('\n\n');
+  // Screenshots of an ad are often picked out of order: put the one with the job title first.
+  const ordered = label === 'job ad' ? orderAdParts(parts.filter(Boolean)) : parts.filter(Boolean);
+  const text = ordered.join('\n\n');
   if (text.replace(/\s/g, '').length < 20) {
     throw new CvPhotoError(`We couldn't find much text in that picture. Try a clearer, well-lit picture of the ${label}, or paste the text instead.`);
   }
