@@ -15,6 +15,8 @@ import { useCv } from '../context/CvContext';
 import { pickAndReadCv } from '../lib/cvFile';
 import { CvPhotoError, pickAndReadCvPhoto, takeAndReadCvPhoto } from '../lib/cvPhoto';
 import { CvReadError } from '../utils/cvText';
+import { copyOrShare, saveAsWord } from '../lib/exportFile';
+import { editedCv, editedLetter, personFromCv } from '../utils/tailor';
 import { confirmAction, showMessage } from '../utils/dialog';
 import { colors, font, radius } from '../theme';
 
@@ -34,11 +36,13 @@ const SOURCES: { key: Source; label: string; icon: keyof typeof Ionicons.glyphMa
   { key: 'camera', label: 'Take a picture', icon: 'camera-outline' },
 ];
 
-function cvFoundMessage(count: number): [string, string] {
+function cvFoundNote(count: number): string {
   return count > 0
-    ? ['CV added', `We found ${count} skill${count === 1 ? '' : 's'}. Tap any job to tailor your CV and cover letter for it.`]
-    : ['CV added, no skills found', "We couldn't spot skills we know in it. Try pasting the skills section instead."];
+    ? `We found ${count} skill${count === 1 ? '' : 's'} and put them on top. Tap any job and Applied tailors this CV for that ad.`
+    : "We couldn't spot skills we know in it, so try adding a skills section. Tap any job and Applied tailors this CV for that ad.";
 }
+
+interface EditedDoc { title: string; note: string; text: string; fileName: string }
 
 /**
  * One document (CV or cover letter) with three ways in: a file, a photo from
@@ -55,15 +59,42 @@ export default function DocumentCard({ kind, compact = false }: { kind: DocKind;
   const [fromPhoto, setFromPhoto] = useState(false);
   const [readOnPhone, setReadOnPhone] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [edited, setEdited] = useState<EditedDoc | null>(null);
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
 
+  /** Saves the document, then shows the edited version straight away, ready to copy or download. */
   const save = async (fileName: string, text: string) => {
+    const found = personFromCv(kind === 'cv' ? text : cv?.text || text);
+    const person = { name: found.name || 'Your name', email: found.email, phone: found.phone };
+    setExportStatus(null);
     if (kind === 'cv') {
       const count = await saveFromText(fileName, text);
-      showMessage(...cvFoundMessage(count));
+      setEdited({ title: 'Your edited CV', note: cvFoundNote(count), text: editedCv(person, text), fileName: `${person.name} CV` });
     } else {
       await saveLetter(fileName, text);
-      showMessage('Cover letter added', 'Tap any job and Applied puts your own letter to work for that ad. You can still edit it before you send.');
+      setEdited({
+        title: 'Your edited cover letter',
+        note: "We tidied the layout and spacing and added today's date. Your words are the same. Tap any job and Applied addresses it to that ad.",
+        text: editedLetter(person, text),
+        fileName: `${person.name} cover letter`,
+      });
     }
+  };
+
+  const copyEdited = async () => {
+    if (!edited) return;
+    const r = await copyOrShare(edited.text);
+    setExportStatus(r === 'copied' ? 'Copied. Paste it into your email or message.' : r === 'shared' ? null : 'Could not copy here. Select the text and copy it.');
+  };
+
+  const downloadEdited = async () => {
+    if (!edited) return;
+    const r = await saveAsWord(edited.fileName, edited.text, { title: kind === 'cv' });
+    setExportStatus(
+      r === 'downloaded' ? 'Word file downloading. If nothing appears, use Copy instead.'
+        : r === 'shared' ? 'Word file ready. Save it or send it from the share sheet.'
+          : 'Could not make the Word file here. Use Copy instead.',
+    );
   };
 
   const start = async (source: Source) => {
@@ -259,6 +290,36 @@ export default function DocumentCard({ kind, compact = false }: { kind: DocKind;
                 <Text style={styles.primaryText}>{fromPhoto ? 'Looks good, save' : kind === 'cv' ? 'Find skills' : 'Save letter'}</Text>
               </TouchableOpacity>
             </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      <Modal visible={!!edited} transparent animationType="fade" onRequestClose={() => setEdited(null)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+          <View style={styles.sheet}>
+            <Text style={styles.title}>{edited?.title}</Text>
+            <Text style={styles.label}>{edited?.note}</Text>
+            <TextInput
+              style={styles.pasteInput}
+              multiline
+              value={edited?.text ?? ''}
+              onChangeText={t => setEdited(d => (d ? { ...d, text: t } : d))}
+              maxLength={MAX_PASTE}
+              textAlignVertical="top"
+              accessibilityLabel={edited?.title}
+            />
+            {!!exportStatus && <Text style={styles.label}>{exportStatus}</Text>}
+            <View style={styles.actions}>
+              <TouchableOpacity style={[styles.secondaryBtn, { flex: 1 }]} onPress={copyEdited} accessibilityRole="button">
+                <Text style={styles.secondaryText}>Copy</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.secondaryBtn, { flex: 1 }]} onPress={downloadEdited} accessibilityRole="button">
+                <Text style={styles.secondaryText}>Save as Word</Text>
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity style={styles.primaryBtn} onPress={() => setEdited(null)} accessibilityRole="button">
+              <Text style={styles.primaryText}>Done</Text>
+            </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
       </Modal>
