@@ -72,7 +72,16 @@ export default function DocumentCard({ kind, compact = false }: { kind: DocKind;
     try {
       if (source === 'file') {
         const picked = await pickAndReadCv(words.label);
-        if (picked) await save(picked.fileName, picked.text);
+        if (!picked) return;
+        if (!picked.fromPicture) {
+          await save(picked.fileName, picked.text);
+          return;
+        }
+        // A photo or a scan was read, which is never perfect, so check it first.
+        setPasted(picked.text);
+        setFromPhoto(true);
+        setReadOnPhone(!!picked.onDevice);
+        setPasting(true);
         return;
       }
       const picked = source === 'camera' ? await takeAndReadCvPhoto(words.label) : await pickAndReadCvPhoto(words.label);
