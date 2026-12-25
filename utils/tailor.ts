@@ -263,3 +263,47 @@ export function whatsAppMessage(job: Pick<Job, 'title' | 'platform'>, person: Pe
 
 /** Closing date in words, or '' when the ad gives none. */
 export const closesLabel = (job: Pick<Job, 'closesOn'>) => (job.closesOn ? `Closes ${shortDate(job.closesOn)}` : '');
+
+/**
+ * Light clean-up of pasted or read text: one space between words, bullets in
+ * one style, "i" as "I", a capital at the start of each line, and no runs of
+ * empty lines. It fixes typing, not content: no words are added or removed.
+ */
+export function tidyWriting(text: string): string {
+  return text
+    .replace(/\r/g, '')
+    .split('\n')
+    .map(l => l.replace(/[ \t\u00a0]+/g, ' ').trim())
+    .map(l => l.replace(/^[-*·•▪●◦]\s*/, '• '))
+    .map(l => l.replace(/(^|[\s(])i(?=[\s,.!?;:'’)]|$)/g, '$1I').replace(/\bi'(m|ve|ll|d)\b/g, "I'$1"))
+    .map(l => l.replace(/^(•\s)?([a-z])/, (_m, b = '', c: string) => `${b}${c.toUpperCase()}`))
+    .map(l => l.replace(/\s+([,.;:!?])/g, '$1'))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** The person's CV, tidied and laid out with their name, contact line and key skills on top, ready to send. */
+export function editedCv(person: Person, cvText: string): string {
+  const clean = tidyWriting(cvText);
+  const contact = [person.email, person.phone, person.location].filter(Boolean).join('  |  ');
+  const skills = findSkills(clean);
+  const lines = [person.name.toUpperCase()];
+  if (contact) lines.push(contact);
+  if (skills.length) {
+    lines.push('', 'KEY SKILLS');
+    skills.slice(0, 14).forEach(s => lines.push(`• ${s}`));
+  }
+  lines.push('', cvBody(clean, person));
+  return lines.join('\n');
+}
+
+/** The person's own cover letter, tidied, with their details, today's date and a greeting on top. Their words stay as written. */
+export function editedLetter(person: Person, letterText: string, now: Date = new Date()): string {
+  const clean = tidyWriting(letterText);
+  const header = [person.name, [person.phone, person.email].filter(Boolean).join('  |  '), person.location].filter(Boolean);
+  const greeting = clean.split('\n').slice(0, 20).find(l => /^\s*(dear|to whom)\b/i.test(l))?.replace(/,?\s*$/, ',') ?? 'Dear Hiring Manager,';
+  const body = letterBody(clean);
+  const signed = /(kind regards|regards|sincerely|yours (faithfully|truly)|best wishes)/i.test(body.split('\n').slice(-4).join(' '));
+  return [...header, '', today(now), '', greeting, '', body, ...(signed ? [] : ['', 'Kind regards,', person.name])].join('\n');
+}

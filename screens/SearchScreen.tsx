@@ -18,7 +18,7 @@ import { useCv } from '../context/CvContext';
 import { useJobs } from '../context/JobsContext';
 import { ExperienceLevel, Job } from '../data/jobs';
 import { JobicyError, searchJobicy } from '../lib/jobicy';
-import { matchJob, suggestedSearches, type JobMatch } from '../utils/cvMatch';
+import { fitScore, matchJob, suggestedSearches, type JobMatch } from '../utils/cvMatch';
 import { JOBICY_HOME, type GeoOption } from '../utils/jobicy';
 import { filterJobs, plural } from '../utils/jobs';
 import { colors, font } from '../theme';
@@ -70,6 +70,18 @@ export default function SearchScreen() {
   const [liveError, setLiveError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const requestId = useRef(0);
+
+  // Start the search from the CV: its main kind of work, or its top skill.
+  // Runs once per CV, so clearing the box leaves it clear.
+  const autoFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!cv) return;
+    const key = cv.fileName + (cv.text?.length ?? 0);
+    if (autoFor.current === key) return;
+    autoFor.current = key;
+    const first = suggestedSearches(cv.skills, 1, cv.text ?? '')[0];
+    if (first && !query.trim()) setQuery(first);
+  }, [cv]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query.trim()), DEBOUNCE_MS);
@@ -129,17 +141,17 @@ export default function SearchScreen() {
   }, [cv, baseResults]);
 
   const results = useMemo(() => {
-    if (!cv?.skills.length || sort !== 'match') return baseResults;
-    // Best match first; jobs we can't score keep their order at the end.
+    if (!cv || (!cv.skills.length && !cv.text) || sort !== 'match') return baseResults;
+    // Best fit first; jobs we can't score keep their order at the end.
     return baseResults
-      .map((j, i) => ({ j, i, s: matches.get(j.id)?.score ?? -1 }))
+      .map((j, i) => ({ j, i, s: fitScore(cv, j) ?? -1 }))
       .sort((a, b) => b.s - a.s || a.i - b.i)
       .map(x => x.j);
   }, [baseResults, matches, sort, cv]);
 
   const loading = mode === 'live' ? liveLoading && live.length === 0 : sample.loading;
   const error = mode === 'live' ? liveError : sample.error;
-  const suggestions = cv ? suggestedSearches(cv.skills) : [];
+  const suggestions = cv ? suggestedSearches(cv.skills, 6, cv.text ?? '') : [];
 
   const header = (
     <View>
@@ -167,9 +179,9 @@ export default function SearchScreen() {
       )}
 
       {/* CV suggestions and sorting */}
-      {cv && cv.skills.length > 0 ? (
+      {cv && suggestions.length > 0 ? (
         <View style={styles.section}>
-          <Text style={styles.filterLabel}>From your CV</Text>
+          <Text style={styles.filterLabel}>Searches from your CV</Text>
           <View style={styles.chipRow}>
             {suggestions.map(s => (
               <Chip key={s} label={s} active={query.trim().toLowerCase() === s.toLowerCase()} onPress={() => setQuery(s)} />
@@ -181,7 +193,7 @@ export default function SearchScreen() {
           </View>
         </View>
       ) : (
-        <Text style={styles.note}>Add your CV in Profile to see how well each job matches you.</Text>
+        <Text style={styles.note}>Add your CV on Home and search starts from the work it shows.</Text>
       )}
 
       <View style={styles.section}>

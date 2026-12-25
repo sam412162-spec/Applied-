@@ -160,7 +160,51 @@ export function matchJob(cvSkills: string[], job: Pick<Job, 'title' | 'tags' | '
 }
 
 /** Suggested searches from a CV: its most specific skills first. */
-export function suggestedSearches(cvSkills: string[], max = 6): string[] {
+export function suggestedSearches(cvSkills: string[], max = 6, cvText = ''): string[] {
   const generic = new Set(['Communication', 'Leadership', 'Agile', 'Git', 'Excel', 'Jira', 'CRM']);
-  return [...cvSkills.filter(s => !generic.has(s)), ...cvSkills.filter(s => generic.has(s))].slice(0, max);
+  const roles = cvRoles(cvText);
+  const skills = [...cvSkills.filter(s => !generic.has(s)), ...cvSkills.filter(s => generic.has(s))]
+    .filter(s => !roles.some(r => r.toLowerCase() === s.toLowerCase()));
+  return [...roles, ...skills].slice(0, max);
+}
+
+// Job titles we look for in a CV, so search can find more of the same work.
+const ROLES = [
+  'Accountant', 'Bookkeeper', 'Accounts Clerk', 'Payroll', 'Auditor', 'Cashier', 'Waiter', 'Waitress', 'Barista',
+  'Chef', 'Cook', 'Kitchen', 'Bartender', 'Host', 'Hostess', 'Receptionist', 'Front of House', 'Housekeeping',
+  'Cleaner', 'Driver', 'Delivery', 'Security', 'Sales', 'Retail', 'Store Manager', 'Supervisor', 'Merchandiser',
+  'Call Centre', 'Customer Service', 'Administrator', 'Admin', 'Secretary', 'Personal Assistant', 'Data Capturer',
+  'Marketing', 'Social Media', 'Graphic Designer', 'Developer', 'Software', 'Teacher', 'Tutor', 'Nurse', 'Caregiver',
+  'Electrician', 'Plumber', 'Mechanic', 'Warehouse', 'Packer', 'Forklift', 'Personal Trainer', 'Gym', 'HR', 'Recruiter',
+];
+const roleRe = (r: string) => new RegExp(`(^|[^a-z])${r.toLowerCase().replace(/ /g, '\\s+')}s?(?=$|[^a-z])`, 'i');
+
+/** The kinds of work a CV shows, most mentioned first, e.g. ["Waiter", "Barista"]. */
+export function cvRoles(cvText: string, max = 4): string[] {
+  if (!cvText) return [];
+  const t = cvText.toLowerCase();
+  return ROLES
+    .map(r => ({ r, n: (t.match(new RegExp(roleRe(r).source, 'gi')) ?? []).length }))
+    .filter(x => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, max)
+    .map(x => x.r);
+}
+
+const GENERIC_TITLE_WORDS = new Set(['assistant', 'senior', 'junior', 'staff', 'remote', 'full', 'time', 'part', 'contract',
+  'temporary', 'monthly', 'general', 'officer', 'specialist', 'associate', 'team', 'member', 'lead', 'head']);
+
+/**
+ * How well a job fits a CV, for ordering a list: its skill match plus a lift
+ * when the job's title names work the CV already shows. Null when there is
+ * nothing to compare.
+ */
+export function fitScore(cv: { skills: string[]; text?: string }, job: Pick<Job, 'title' | 'tags' | 'description' | 'fullText'>): number | null {
+  const skill = matchJob(cv.skills, job)?.score ?? null;
+  const text = (cv.text ?? '').toLowerCase();
+  const words = job.title.toLowerCase().split(/[^a-z]+/).filter(w => w.length >= 4 && !GENERIC_TITLE_WORDS.has(w));
+  const titleHit = !!text && words.some(w => new RegExp(`(^|[^a-z])${w}`, 'i').test(text));
+  const roleHit = !!text && cvRoles(text, 8).some(r => roleRe(r).test(job.title));
+  if (skill === null && !titleHit && !roleHit) return null;
+  return (skill ?? 0) + (roleHit ? 40 : titleHit ? 25 : 0);
 }

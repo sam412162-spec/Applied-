@@ -20,7 +20,7 @@ import DocumentsHub from '../components/DocumentsHub';
 import { useTabBar } from '../context/TabBarContext';
 import { useJobs } from '../context/JobsContext';
 import { ALL_JOB_TYPES, JobType, LISTINGS_CHECKED_ON, Platform } from '../data/jobs';
-import { matchJob } from '../utils/cvMatch';
+import { cvRoles, fitScore, matchJob } from '../utils/cvMatch';
 import { filterJobs, greetingFor, initialOf, plural, shortDate } from '../utils/jobs';
 import { colors, font } from '../theme';
 
@@ -55,6 +55,21 @@ export default function HomeScreen() {
     if (cv?.skills.length) for (const j of filtered) map.set(j.id, matchJob(cv.skills, j));
     return map;
   }, [cv, filtered]);
+
+  // With a CV added, the jobs that fit it come first; the rest keep their order.
+  const personal = !!cv && (cv.skills.length > 0 || !!cv.text);
+  const ordered = useMemo(() => {
+    if (!cv || !personal) return filtered;
+    return filtered
+      .map((j, i) => ({ j, i, s: fitScore(cv, j) ?? -1 }))
+      .sort((a, b) => b.s - a.s || a.i - b.i)
+      .map(x => x.j);
+  }, [cv, personal, filtered]);
+  const fitLine = useMemo(() => {
+    if (!cv || !personal) return '';
+    const like = [...cvRoles(cv.text ?? ''), ...cv.skills].slice(0, 3);
+    return like.length ? `Jobs that fit your CV come first, like ${like.join(', ').toLowerCase()}.` : 'Jobs that fit your CV come first.';
+  }, [cv, personal]);
 
   const hasFilters = !!(search || selectedPlatform || selectedType || remoteOnly);
   const activeFilterCount = Number(!!selectedPlatform) + Number(!!selectedType) + Number(remoteOnly);
@@ -220,7 +235,7 @@ export default function HomeScreen() {
 
       {/* Job list */}
       <Animated.FlatList
-        data={loading || error ? [] : filtered}
+        data={loading || error ? [] : ordered}
         keyExtractor={item => item.id}
         renderItem={({ item }) => <JobCard job={item} match={matches.get(item.id)} />}
         contentContainerStyle={styles.list}
@@ -235,6 +250,7 @@ export default function HomeScreen() {
         ListHeaderComponent={
           <>
           <DocumentsHub compact />
+          {!!fitLine && ordered.length > 0 && <Text style={styles.fitLine}>{fitLine}</Text>}
           {jobs.length > 0 ? (
             <Text style={styles.sampleNote}>Real Cape Town ads, checked {shortDate(LISTINGS_CHECKED_ON)}, plus live searches for job types we don't have a checked ad for yet. A card marked "live search" opens current results, not one fixed ad — others open the exact ad, so check the date before you apply.</Text>
           ) : null}
@@ -363,6 +379,7 @@ const styles = StyleSheet.create({
     fontFamily: font.w600,
     color: colors.successText,
   },
+  fitLine: { fontSize: 13, fontFamily: font.w600, color: colors.primary, marginBottom: 10 },
   resultsCount: {
     fontSize: 12, fontFamily: font.w400,
     color: colors.muted,
